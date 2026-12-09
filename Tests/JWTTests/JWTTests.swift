@@ -561,7 +561,7 @@ struct JWTTests {
                 try await expectStatus("firebase-verify-multi", token: otherFirebaseToken, status: .ok)
 
                 jwtService.apple.applicationIdentifier = nil
-                try await expectStatus("apple-verify", token: wrongAudienceToken, status: .ok)
+                try await expectStatus("apple-verify", token: wrongAudienceToken, status: .unauthorized)
             }
         }
     }

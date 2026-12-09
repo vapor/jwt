@@ -76,22 +76,23 @@ extension JWTService {
             expectedAudiences: [String]? = nil,
             trustedAdditionalAudiences: Set<String> = []
         ) async throws -> AppleIdentityToken {
-            guard applicationIdentifier == nil || expectedAudiences == nil, applicationIdentifier != nil || expectedAudiences != nil else {
+            guard applicationIdentifier == nil || expectedAudiences == nil else {
                 throw JWTError.generic(
                     identifier: "Audience",
-                    reason: "Pass one and only one of applicationIdentifier or expectedAudiences")
+                    reason: "Pass only one of applicationIdentifier and expectedAudiences")
             }
+            let audiences = expectedAudiences ?? (applicationIdentifier ?? self.applicationIdentifier).map { [$0] }
+
+            guard let audiences, !audiences.isEmpty, !audiences.contains("") else {
+                throw JWTError.generic(identifier: "Audience", reason: "Apple verification requires a nonempty expected audience")
+            }
+
             let keys = try await self.keys()
-            let configuredID = applicationIdentifier ?? self.applicationIdentifier
-            guard let expectedAudiences = expectedAudiences ?? configuredID.map({ [$0] }) else {
-                // We should never hit this error
-                throw Abort(.internalServerError)
-            }
 
             return try await keys.verify(
                 message,
                 as: AppleIdentityToken.self,
-                expectedAudiences: expectedAudiences,
+                expectedAudiences: audiences,
                 trustedAdditionalAudiences: trustedAdditionalAudiences)
         }
 

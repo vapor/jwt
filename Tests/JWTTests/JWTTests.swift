@@ -42,10 +42,10 @@ struct JWTTests {
                 return .ok
             }
 
-            //            app.jwt.google.applicationIdentifier = "..."
-            //            app.jwt.google.gSuiteDomainName = "..."
+            jwtService.google.applicationIdentifier = "..."
+            jwtService.google.gSuiteDomainName = "..."
             app.get("google") { req async throws -> HTTPResponse.Status in
-                //                _ = try await req.jwt.google.verify()
+                _ = try await jwtService.google.verify(req)
                 return .ok
             }
 
@@ -359,23 +359,20 @@ struct JWTTests {
                 return try await verifyAsPayload(req, as: AppleIdentityToken.self).subject.value
             }
             app.get("google-verify") { req async throws -> String in
-                //                try await req.jwt.google.verify().subject.value
-                return ""
+                try await jwtService.google.verify(req).subject.value
             }
             app.get("google-verify-conflict") { req async throws -> String in
-                //                try await req.jwt.google.verify(
-                //                    applicationIdentifier: "server-client",
-                //                    expectedAudiences: ["server-client"]
-                //                ).subject.value
-                return ""
+                try await jwtService.google.verify(
+                    req,
+                    applicationIdentifier: "server-client",
+                    expectedAudiences: ["server-client"]
+                ).subject.value
             }
             app.get("google-verify-presenter") { req async throws -> String in
-                //                try await req.jwt.google.verify(trustedAuthorizedPresenters: ["mobile-client"]).subject.value
-                return ""
+                try await jwtService.google.verify(req, trustedAuthorizedPresenters: ["mobile-client"]).subject.value
             }
             app.get("google-verify-wrong-presenter") { req async throws -> String in
-                //                try await req.jwt.google.verify(trustedAuthorizedPresenters: ["other-client"]).subject.value
-                return ""
+                try await jwtService.google.verify(req, trustedAuthorizedPresenters: ["other-client"]).subject.value
             }
             app.get("microsoft-verify") { req async throws -> String in
                 try await jwtService.microsoft.verify(req).subject.value
@@ -518,8 +515,8 @@ struct JWTTests {
                 try await expectStatus("apple-verify-trusted", token: mixedAudienceToken, status: .ok)
                 try await expectStatus("generic-verify-multi", token: mixedAudienceToken, status: .ok)
 
-                //                app.jwt.google.jwksEndpoint = "http://localhost:\(port)/mock-apple-jwks"
-                //                app.jwt.google.applicationIdentifier = "server-client"
+                jwtService.google.jwksEndpoint = "http://localhost:\(port)/mock-apple-jwks"
+                jwtService.google.applicationIdentifier = "server-client"
                 let googleToken = try await signingKeys.sign(
                     ProviderFixture(issuer: "https://accounts.google.com", audience: "server-client"),
                     kid: "test-apple-key")

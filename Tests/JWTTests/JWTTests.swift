@@ -435,7 +435,7 @@ struct JWTTests {
 
                 let verifyResponse = try await client.get("apple-verify", headers: [.authorization: "Bearer \(validToken)"])
                 #expect(verifyResponse.status == .ok)
-                #expect(verifyResponse.body.string == "001234.abcdef1234567890.1234")
+                try #expect(await verifyResponse.body.requireString() == "001234.abcdef1234567890.1234")
 
                 // Token with wrong application identifier should fail
                 let wrongAudiencePayload = AppleIdentityToken(

@@ -1,23 +1,21 @@
 import Logging
-import Vapor
-import JWTKit
+public import Vapor
+public import JWTKit
 import HTTPTypes
 #if canImport(FoundationEssentials)
-import FoundationEssentials
+public import FoundationEssentials
 #else
-import Foundation
+public import Foundation
 #endif
 
 extension JWTService {
-    struct Apple {
-        let jwtService: JWTService
+    public struct Apple: Sendable {
         let applicationIdentifier: String? = nil
         let cache: JWKSCache
         let jwksEndpoint: URI = "https://appleid.apple.com/auth/keys"
 
-        init(jwtService: JWTService) {
-            self.jwtService = jwtService
-            self.cache =  .init(uri: jwksEndpoint, client: jwtService.client)
+        init(client: any Client) {
+            self.cache =  .init(uri: jwksEndpoint, client: client)
         }
 
         public func verify(

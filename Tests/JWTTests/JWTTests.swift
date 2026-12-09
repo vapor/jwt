@@ -36,9 +36,9 @@ struct JWTTests {
             await jwtService.keys.add(hmac: "another-string-secret-at-least-256-bits-long", digestAlgorithm: .sha256, kid: "a")
             await jwtService.keys.add(hmac: "a-third-string-secret-at-least-256-bits-long", digestAlgorithm: .sha256, kid: "b")
 
-            //            app.jwt.apple.applicationIdentifier = "..."
+//            jwtService.apple.applicationIdentifier = "..."
             app.get("apple") { req async throws -> HTTPResponse.Status in
-                //                _ = try await req.jwt.apple.verify()
+                _ = try await jwtService.apple.verify(req)
                 return .ok
             }
 
@@ -240,11 +240,12 @@ struct JWTTests {
         }
 
         struct AppleAuthenticator: BearerAuthenticator {
+            let jwtService: JWTService
             let clientID: String
 
             func authenticate(bearer: BearerAuthorization, for request: Request) async throws {
-                //                let token = try await request.jwt.apple.verify(bearer.token, applicationIdentifier: clientID)
-                //                request.auth.login(AppleLogin(subject: token.subject.value))
+                let token = try await jwtService.apple.verify(bearer.token, applicationIdentifier: clientID)
+                request.auth.login(AppleLogin(subject: token.subject.value))
             }
         }
 
@@ -307,41 +308,38 @@ struct JWTTests {
             }
 
             app.get("apple-verify") { req async throws -> String in
-                //                let token = try await req.jwt.apple.verify()
-                //                return token.subject.value
-                return ""
+                let token = try await jwtService.apple.verify(req)
+                return token.subject.value
             }
 
             let protectedApple = app.grouped(
-                AppleAuthenticator(clientID: "com.example.app"),
+                AppleAuthenticator(jwtService: jwtService, clientID: "com.example.app"),
                 AppleLogin.guardMiddleware())
             protectedApple.get("apple-auth") { req -> String in
                 try req.auth.require(AppleLogin.self).subject
             }
 
             app.get("apple-verify-custom") { req async throws -> String in
-                //                let token = try await req.jwt.apple.verify(applicationIdentifier: "com.custom.app")
-                //                return token.subject.value
-                return ""
+                let token = try await jwtService.apple.verify(req, applicationIdentifier: "com.custom.app")
+                return token.subject.value
             }
             app.get("apple-verify-conflict") { req async throws -> String in
-                //                try await req.jwt.apple.verify(
-                //                    applicationIdentifier: "com.example.app",
-                //                    expectedAudiences: ["com.example.app"]
-                //                ).subject.value
-                return ""
+                try await jwtService.apple.verify(
+                    req,
+                    applicationIdentifier: "com.example.app",
+                    expectedAudiences: ["com.example.app"]
+                ).subject.value
             }
 
             app.get("apple-verify-multi") { req async throws -> String in
-                //                try await req.jwt.apple.verify(expectedAudiences: ["com.example.app", "com.wrong.app"]).subject.value
-                return ""
+                try await jwtService.apple.verify(req, expectedAudiences: ["com.example.app", "com.wrong.app"]).subject.value
             }
             app.get("apple-verify-trusted") { req async throws -> String in
-                //                try await req.jwt.apple.verify(
-                //                    expectedAudiences: ["com.example.app"],
-                //                    trustedAdditionalAudiences: ["com.wrong.app"]
-                //                ).subject.value
-                return ""
+                try await jwtService.apple.verify(
+                    req,
+                    expectedAudiences: ["com.example.app"],
+                    trustedAdditionalAudiences: ["com.wrong.app"]
+                ).subject.value
             }
             app.get("generic-verify") { req async throws -> String in
                 try await jwtService.verify(req, as: AppleIdentityToken.self, expectedAudience: "com.example.app")

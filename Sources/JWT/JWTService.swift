@@ -7,6 +7,9 @@ public struct JWTService: Sendable {
     /// The key collection used to sign and verify tokens.
     public let keys: JWTKeyCollection
 
+    /// Configuration for the Apple Identity Provider JWT
+    public let apple: JWTService.Apple
+
     /// Creates a JWT service with an HTTP client and a key collection.
     ///
     /// - Parameters:
@@ -15,5 +18,6 @@ public struct JWTService: Sendable {
     public init(client: any Client, keys: JWTKeyCollection = .init()) {
         self.keys = keys
         self.client = client
+        self.apple = JWTService.Apple(client: client)
     }
 }

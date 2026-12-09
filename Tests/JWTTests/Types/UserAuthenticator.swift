@@ -1,6 +1,6 @@
 import JWT
-import Vapor
 import JWTKit
+import Vapor
 
 struct UserAuthenticator: JWTAuthenticator {
     typealias Payload = TestUser

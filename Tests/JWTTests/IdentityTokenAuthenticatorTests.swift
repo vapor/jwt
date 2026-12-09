@@ -1,10 +1,10 @@
+import HTTPTypes
 import JWT
 import JWTKit
-import Testing
-import VaporTesting
-import Vapor
-import HTTPTypes
 import RoutingKit
+import Testing
+import Vapor
+import VaporTesting
 
 private struct AuthIdentityToken: JWTIdentityToken, Authenticatable {
     enum CodingKeys: String, CodingKey {

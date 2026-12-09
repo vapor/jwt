@@ -1,5 +1,5 @@
-public import Vapor
 public import JWTKit
+public import Vapor
 
 extension JWTPayload where Self: Authenticatable {
     /// Creates middleware that verifies an application-issued bearer token and stores its payload in `request.auth`.

@@ -1,6 +1,6 @@
-public import Vapor
 public import HTTPTypes
 public import JWTKit
+public import Vapor
 
 extension JWTError: @retroactive AbortError {
     public var status: HTTPResponse.Status {

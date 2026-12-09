@@ -1,5 +1,5 @@
-public import Vapor
 public import JWTKit
+public import Vapor
 
 /// Holds the key collection and HTTP client for an application's JWT integration.
 public struct JWTService: Sendable {

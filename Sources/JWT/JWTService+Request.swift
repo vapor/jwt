@@ -1,7 +1,7 @@
-public import Vapor
-import Logging
 import HTTPTypes
 public import JWTKit
+import Logging
+public import Vapor
 
 // MARK: - Request specific functions
 extension JWTService {
@@ -15,7 +15,8 @@ extension JWTService {
     /// - Returns: The verified payload.
     /// - Throws: An error if verification fails, or `Abort(.internalServerError)` for an identity-token payload type.
     @discardableResult
-    public func verifyApplicationToken<Payload>(_ token: String, as type: Payload.Type = Payload.self) async throws -> Payload where Payload: JWTPayload {
+    public func verifyApplicationToken<Payload>(_ token: String, as type: Payload.Type = Payload.self) async throws -> Payload
+    where Payload: JWTPayload {
         guard !(Payload.self is any JWTIdentityToken.Type) else {
             Logger.current.info("You must verify identity tokens with an expected audience")
             throw Abort(.internalServerError)
@@ -31,7 +32,8 @@ extension JWTService {
     /// - Returns: The verified payload.
     /// - Throws: `Abort(.unauthorized)` if the bearer token is missing, or an error from application-token verification.
     @discardableResult
-    public func verifyApplicationToken<Payload>(_ request: Request, as type: Payload.Type = Payload.self) async throws -> Payload where Payload: JWTPayload {
+    public func verifyApplicationToken<Payload>(_ request: Request, as type: Payload.Type = Payload.self) async throws -> Payload
+    where Payload: JWTPayload {
         guard let token = request.headers.bearerAuthorization?.token else {
             Logger.current.debug("Request header is missing a bearer token")
             throw Abort(.unauthorized)
@@ -51,12 +53,15 @@ extension JWTService {
     /// - Returns: The verified identity token.
     /// - Throws: `Abort(.unauthorized)` if the bearer token is missing, or an error from identity-token verification.
     @discardableResult
-    public func verify<Payload>(_ request: Request, as type: Payload.Type = Payload.self, expectedAudience: String, trustedAdditionalAudiences: Set<String> = []) async throws -> Payload where Payload: JWTIdentityToken {
+    public func verify<Payload>(
+        _ request: Request, as type: Payload.Type = Payload.self, expectedAudience: String, trustedAdditionalAudiences: Set<String> = []
+    ) async throws -> Payload where Payload: JWTIdentityToken {
         guard let token = request.headers.bearerAuthorization?.token else {
             Logger.current.debug("Request header is missing a bearer token")
             throw Abort(.unauthorized)
         }
-        return try await self.keys.verify(token, as: Payload.self, expectedAudience: expectedAudience, trustedAdditionalAudiences: trustedAdditionalAudiences)
+        return try await self.keys.verify(
+            token, as: Payload.self, expectedAudience: expectedAudience, trustedAdditionalAudiences: trustedAdditionalAudiences)
     }
 
     /// Verifies the request's bearer token as an identity token for any configured audience.
@@ -71,11 +76,15 @@ extension JWTService {
     /// - Returns: The verified identity token.
     /// - Throws: `Abort(.unauthorized)` if the bearer token is missing, or an error from identity-token verification.
     @discardableResult
-    public func verify<Payload>(_ request: Request, as type: Payload.Type = Payload.self, expectedAudiences: some Sequence<String>, trustedAdditionalAudiences: Set<String> = []) async throws -> Payload where Payload: JWTIdentityToken {
+    public func verify<Payload>(
+        _ request: Request, as type: Payload.Type = Payload.self, expectedAudiences: some Sequence<String>,
+        trustedAdditionalAudiences: Set<String> = []
+    ) async throws -> Payload where Payload: JWTIdentityToken {
         guard let token = request.headers.bearerAuthorization?.token else {
             Logger.current.debug("Request header is missing a bearer token")
             throw Abort(.unauthorized)
         }
-        return try await self.keys.verify(token, as: Payload.self, expectedAudiences: Set(expectedAudiences), trustedAdditionalAudiences: trustedAdditionalAudiences)
+        return try await self.keys.verify(
+            token, as: Payload.self, expectedAudiences: Set(expectedAudiences), trustedAdditionalAudiences: trustedAdditionalAudiences)
     }
 }

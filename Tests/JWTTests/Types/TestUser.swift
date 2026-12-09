@@ -1,6 +1,6 @@
 import JWT
-import Vapor
 import JWTKit
+import Vapor
 
 struct TestUser: Content, Authenticatable, JWTPayload {
     var name: String

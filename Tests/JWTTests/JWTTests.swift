@@ -571,7 +571,7 @@ struct JWTTests {
             let testUser = TestUser(name: "foo")
             let token = try await jwtService.keys.sign(testUser)
 
-            jwtService.microsoft.applicationIdentifier = ""
+            jwtService.microsoft.applicationIdentifier = "not-existent"
             app.get("microsoft") { req async throws in
                 let token = try await jwtService.microsoft.verify(req)
                 return token.name ?? "none"

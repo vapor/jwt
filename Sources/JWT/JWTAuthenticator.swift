@@ -1,4 +1,5 @@
 public import Vapor
+public import JWTKit
 
 extension JWTPayload where Self: Authenticatable {
     public static func authenticator() -> any RequestAuthenticator {

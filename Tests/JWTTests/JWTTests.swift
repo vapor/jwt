@@ -430,8 +430,8 @@ struct JWTTests {
                     Issue.record("Failed to get port")
                     return
                 }
-                //                app.jwt.apple.jwksEndpoint = "http://localhost:\(port)/mock-apple-jwks"
-                //                app.jwt.apple.applicationIdentifier = "com.example.app"
+                jwtService.apple.jwksEndpoint = "http://localhost:\(port)/mock-apple-jwks"
+                jwtService.apple.applicationIdentifier = "com.example.app"
 
                 let verifyResponse = try await client.get("apple-verify", headers: [.authorization: "Bearer \(validToken)"])
                 #expect(verifyResponse.status == .ok)
@@ -500,7 +500,7 @@ struct JWTTests {
                     let response = try await client.get(
                         "http://localhost:\(port)/\(route)",
                         headers: [.authorization: "Bearer \(token)"])
-                    #expect(response.status == status, sourceLocation: sourceLocation)
+                    #expect(response.status == status, "Expected status \(status) but got \(response.status)", sourceLocation: sourceLocation)
                 }
 
                 try await expectStatus("apple-auth", token: validToken, status: .ok)
@@ -560,7 +560,7 @@ struct JWTTests {
                 try await expectStatus("firebase-verify", token: otherFirebaseToken, status: .unauthorized)
                 try await expectStatus("firebase-verify-multi", token: otherFirebaseToken, status: .ok)
 
-                //                app.jwt.apple.applicationIdentifier = nil
+                jwtService.apple.applicationIdentifier = nil
                 try await expectStatus("apple-verify", token: wrongAudienceToken, status: .ok)
             }
         }

@@ -19,12 +19,22 @@ extension JWTService {
                 self._applicationIdentifier.withLock { $0 = newValue }
             }
         }
+
+        public var jwksEndpoint: URI {
+            get {
+                self._jwksEndpoint.withLock { $0 }
+            }
+            set {
+                self._jwksEndpoint.withLock { $0 = newValue }
+            }
+        }
+
         private let _applicationIdentifier: Mutex<String?> = .init(nil)
+        private let _jwksEndpoint: Mutex<URI> = .init("https://appleid.apple.com/auth/keys")
         let cache: JWKSCache
-        let jwksEndpoint: URI = "https://appleid.apple.com/auth/keys"
 
         init(client: any Client) {
-            self.cache =  .init(uri: jwksEndpoint, client: client)
+            self.cache =  .init(uri: _jwksEndpoint.withLock({ $0 }), client: client)
         }
 
         public func verify(
@@ -75,11 +85,11 @@ extension JWTService {
                 throw Abort(.internalServerError)
             }
 
-                return try await keys.verify(
-                    message,
-                    as: AppleIdentityToken.self,
-                    expectedAudiences: expectedAudiences,
-                    trustedAdditionalAudiences: trustedAdditionalAudiences)
+            return try await keys.verify(
+                message,
+                as: AppleIdentityToken.self,
+                expectedAudiences: expectedAudiences,
+                trustedAdditionalAudiences: trustedAdditionalAudiences)
         }
 
         private func keys() async throws -> JWTKeyCollection {

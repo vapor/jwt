@@ -117,11 +117,6 @@
 //                trustedAdditionalAudiences: trustedAdditionalAudiences)
 //        }
 //
-//        public func sign<Payload>(_ jwt: Payload, kid: JWKIdentifier? = nil, header: JWTHeader = .init()) async throws -> String
-//        where Payload: JWTPayload {
-//            try await self._request.application.jwt.keys.sign(jwt, kid: kid, header: header)
-//        }
-//
 //        private func verifyUncheckedIdentityToken<Payload: JWTIdentityToken>(
 //            _ message: some DataProtocol & Sendable,
 //            as _: Payload.Type

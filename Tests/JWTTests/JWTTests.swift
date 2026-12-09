@@ -76,8 +76,8 @@ struct JWTTests {
                     isAdmin: true
                 )
                 // Return the signed JWT
-                return [
-                    "token": payload.subject.value//req.jwt.sign(payload, kid: "a")
+                return try await [
+                    "token": jwtService.keys.sign(payload, kid: "a")
                 ]
             }
 
@@ -119,9 +119,8 @@ struct JWTTests {
             // sign a token
             app.post("login") { req async throws -> LoginResponse in
                 let credentials = try await req.content.decode(LoginCredentials.self)
-                return LoginResponse(
-//                    token: req.jwt.sign(TestUser(name: credentials.name))
-                    token: credentials.name
+                return try await LoginResponse(
+                    token: jwtService.keys.sign(TestUser(name: credentials.name))
                 )
             }
 
@@ -159,11 +158,11 @@ struct JWTTests {
             let jwtService = JWTService(client: app.client)
             await jwtService.keys.add(ecdsa: ES512PrivateKey())
 
-            // jwt creation using req.jwt.sign
             app.post("login") { req async throws -> LoginResponse in
                 let credentials = try await req.content.decode(LoginCredentials.self)
+                let token = try await jwtService.keys.sign(TestUser(name: credentials.name))
                 return LoginResponse(
-                    token: credentials.name//req.jwt.sign(TestUser(name: credentials.name))
+                    token: token
                 )
             }
 

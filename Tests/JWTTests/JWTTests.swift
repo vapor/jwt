@@ -63,7 +63,7 @@ struct JWTTests {
 
             // Fetch and verify JWT from incoming request.
             app.get("me") { req async throws -> HTTPResponse.Status in
-//                try await req.jwt.verify(as: TestPayload.self)
+                try await jwtService.verify(req, as: TestPayload.self)
                 return .ok
             }
 
@@ -83,7 +83,7 @@ struct JWTTests {
 
             // middleware-based authentication
             // using req.auth.require
-            let secure = app.grouped(TestUser.authenticator(), TestUser.guardMiddleware())
+            let secure = app.grouped(TestUser.authenticator(jwtService: jwtService), TestUser.guardMiddleware())
             secure.get("auth") { req -> TestUser in
                 if let user = req.auth.get(TestUser.self) {
                     return user
@@ -108,7 +108,7 @@ struct JWTTests {
         }
     }
 
-    // Manual authentication using req.jwt.verify
+    // Manual authentication using jwtService.verify
     @Test("Test Manual Authentication")
     func manualAuthentication() async throws {
         try await withApp { app in
@@ -167,7 +167,7 @@ struct JWTTests {
 
             // middleware-based authentication
             // using req.auth.require
-            let secure = app.grouped(UserAuthenticator(), TestUser.guardMiddleware())
+            let secure = app.grouped(UserAuthenticator(jwtService: jwtService), TestUser.guardMiddleware())
             secure.get("me") { req -> TestUser in
                 if let user = req.auth.get(TestUser.self) {
                     return user
@@ -348,11 +348,11 @@ struct JWTTests {
                 return ""
             }
             app.get("generic-verify-multi") { req async throws -> String in
-//                try await req.jwt.verify(
-//                    as: AppleIdentityToken.self,
-//                    expectedAudiences: ["com.example.app", "com.wrong.app"]
-//                ).subject.value
-                return ""
+                try await jwtService.verify(
+                    req,
+                    as: AppleIdentityToken.self,
+                    expectedAudiences: ["com.example.app", "com.wrong.app"]
+                ).subject.value
             }
             app.get("generic-verify-unchecked") { req async throws -> String in
                 func verifyAsPayload<Payload: JWTPayload>(_ request: Request, as _: Payload.Type) async throws -> Payload {

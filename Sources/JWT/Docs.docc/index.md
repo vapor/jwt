@@ -36,10 +36,11 @@ let token = try await req.jwt.google.verify(
 )
 ```
 
-Generic identity-token verification accepts `expectedAudience` or `expectedAudiences` and checks signatures using keys registered in `app.jwt.keys`:
+Generic identity-token verification accepts `expectedAudience` or `expectedAudiences` and checks signatures using keys registered in the `JWTService`:
 
 ```swift
-let token = try await req.jwt.verify(
+let token = try await jwtService.verify(
+    request,
     as: AppleIdentityToken.self,
     expectedAudience: appleClientID
 )
@@ -51,11 +52,11 @@ In Google mobile sign-in, a token requested for a backend server client ID can h
 
 ### Authenticating identity tokens
 
-The no-argument `JWTPayload.authenticator()` uses generic verification and does not check the audience. For an identity token type that conforms to `Authenticatable`, when the provider's signing keys are registered in `app.jwt.keys`, use the audience-aware overload:
+The `JWTPayload.authenticator()` uses generic verification and does not check the audience. For an identity token type that conforms to `Authenticatable`, when the provider's signing keys are registered in the `JWTService`, use the audience-aware overload:
 
 ```swift
 let protected = app.grouped(
-    AppleIdentityToken.authenticator(expectedAudience: appleClientID),
+    AppleIdentityToken.authenticator(jwtService: jwtService, expectedAudience: appleClientID),
     AppleIdentityToken.guardMiddleware()
 )
 ```
@@ -72,7 +73,5 @@ struct AppleAuthenticator: AsyncBearerAuthenticator {
     }
 }
 ```
-
-If no audience is passed or configured, a provider helper still returns a signature-verified token for compatibility and logs a warning. It does not check that the token was issued for your application, so accepting it as a login is insecure. The audience-free `req.jwt.verify(as:)` and `authenticator()` calls on concrete identity token types are deprecated. Calls through a generic `JWTPayload` constraint, including custom `JWTAuthenticator` types, receive no compile-time warning; successful verification logs a runtime warning.
 
 Pass either `applicationIdentifier` or `expectedAudiences` in a provider helper call. An explicit audience list overrides an identifier configured on `app.jwt.<provider>` for that call.

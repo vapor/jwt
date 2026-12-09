@@ -2,8 +2,8 @@ public import Vapor
 public import JWTKit
 
 extension JWTPayload where Self: Authenticatable {
-    public static func authenticator() -> any RequestAuthenticator {
-        JWTPayloadAuthenticator<Self>()
+    public static func authenticator(jwtService: JWTService) -> any RequestAuthenticator {
+        JWTPayloadAuthenticator<Self>(jwtService: jwtService)
     }
 }
 
@@ -51,8 +51,8 @@ where Payload: JWTIdentityToken & Authenticatable {
     }
 }
 
-private struct JWTPayloadAuthenticator<Payload>: JWTAuthenticator
-where Payload: JWTPayload & Authenticatable {
+private struct JWTPayloadAuthenticator<Payload>: JWTAuthenticator where Payload: JWTPayload & Authenticatable {
+    let jwtService: JWTService
     func authenticate(jwt: Payload, for request: Request) async throws {
         request.auth.login(jwt)
     }
@@ -60,11 +60,12 @@ where Payload: JWTPayload & Authenticatable {
 
 public protocol JWTAuthenticator: BearerAuthenticator {
     associatedtype Payload: JWTPayload
+    var jwtService: JWTService { get }
     func authenticate(jwt: Payload, for request: Request) async throws
 }
 
 extension JWTAuthenticator {
     public func authenticate(bearer: BearerAuthorization, for request: Request) async throws {
-//        try await self.authenticate(jwt: request.jwt.verify(bearer.token), for: request)
+        try await self.authenticate(jwt: jwtService.keys.verify(bearer.token), for: request)
     }
 }

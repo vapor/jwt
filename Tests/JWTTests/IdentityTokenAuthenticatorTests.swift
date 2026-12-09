@@ -69,7 +69,7 @@ struct IdentityTokenAuthenticatorTests {
                 digestAlgorithm: .sha256)
 
             func genericAuthenticator<Payload: JWTPayload & Authenticatable>(_: Payload.Type) -> any RequestAuthenticator {
-                Payload.authenticator()
+                Payload.authenticator(jwtService: jwtService)
             }
             let compatible = app.grouped(
                 genericAuthenticator(AuthIdentityToken.self),

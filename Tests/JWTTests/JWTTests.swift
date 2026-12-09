@@ -30,10 +30,11 @@ struct JWTTests {
         }
 
         try await withApp { app in
-//            await app.jwt.keys.add(hmac: "a-string-secret-at-least-256-bits-long", digestAlgorithm: .sha256)
-//
-//            await app.jwt.keys.add(hmac: "another-string-secret-at-least-256-bits-long", digestAlgorithm: .sha256, kid: "a")
-//            await app.jwt.keys.add(hmac: "a-third-string-secret-at-least-256-bits-long", digestAlgorithm: .sha256, kid: "b")
+            let jwtService = JWTService(client: app.client)
+            await jwtService.keys.add(hmac: "a-string-secret-at-least-256-bits-long", digestAlgorithm: .sha256)
+
+            await jwtService.keys.add(hmac: "another-string-secret-at-least-256-bits-long", digestAlgorithm: .sha256, kid: "a")
+            await jwtService.keys.add(hmac: "a-third-string-secret-at-least-256-bits-long", digestAlgorithm: .sha256, kid: "b")
 
 //            app.jwt.apple.applicationIdentifier = "..."
             app.get("apple") { req async throws -> HTTPResponse.Status in
@@ -69,14 +70,14 @@ struct JWTTests {
             // Generate and return a new JWT.
             app.post("login") { req async throws -> [String: String] in
                 // Create a new instance of our JWTPayload
-//                let payload = TestPayload(
-//                    subject: "vapor",
-//                    expiration: .init(value: .distantFuture),
-//                    isAdmin: true
-//                )
+                let payload = TestPayload(
+                    subject: "vapor",
+                    expiration: .init(value: .distantFuture),
+                    isAdmin: true
+                )
                 // Return the signed JWT
                 return [
-                    "token": ""//req.jwt.sign(payload, kid: "a")
+                    "token": payload.subject.value//req.jwt.sign(payload, kid: "a")
                 ]
             }
 
@@ -112,7 +113,8 @@ struct JWTTests {
     func manualAuthentication() async throws {
         try await withApp { app in
             // configures an es512 signer using random key
-//            await app.jwt.keys.add(ecdsa: ES512PrivateKey())
+            let jwtService = JWTService(client: app.client)
+            await jwtService.keys.add(ecdsa: ES512PrivateKey())
 
             // sign a token
             app.post("login") { req async throws -> LoginResponse in
@@ -154,7 +156,8 @@ struct JWTTests {
     func middlewareAuthentication() async throws {
         try await withApp { app in
             // configures an es512 signer using random key
-//            await app.jwt.keys.add(ecdsa: ES512PrivateKey())
+            let jwtService = JWTService(client: app.client)
+            await jwtService.keys.add(ecdsa: ES512PrivateKey())
 
             // jwt creation using req.jwt.sign
             app.post("login") { req async throws -> LoginResponse in
@@ -192,8 +195,7 @@ struct JWTTests {
 
                 // token from same signer but for a different user
                 // this tests that the guard middleware catches the failure to auth before it reaches the route handler
-//                let wrongNameToken = try await app.jwt.keys.sign(TestUser(name: "bob"))
-                let wrongNameToken = ""
+                let wrongNameToken = try await jwtService.keys.sign(TestUser(name: "bob"))
                 let wrongNameResponse = try await client.get("me", headers: [.authorization: "Bearer \(wrongNameToken)"])
                 #expect(wrongNameResponse.status == .unauthorized)
 
@@ -296,6 +298,8 @@ struct JWTTests {
             """
 
         try await withApp { app in
+            let jwtService = JWTService(client: app.client)
+
             app.get("mock-apple-jwks") { _ in
                 Response(
                     status: .ok,
@@ -412,7 +416,7 @@ struct JWTTests {
                 kid: "test-apple-key"
             )
 
-//            await app.jwt.keys.add(rsa: privateKey.publicKey, digestAlgorithm: .sha256, kid: "test-apple-key")
+            await jwtService.keys.add(rsa: privateKey.publicKey, digestAlgorithm: .sha256, kid: "test-apple-key")
 
             // Valid token with correct application identifier
             let validPayload = AppleIdentityToken(
@@ -568,11 +572,11 @@ struct JWTTests {
     @Test("Test Microsoft Endpoint Switch")
     func testMicrosoftEndpointSwitch() async throws {
         try await withApp { app in
-//            await app.jwt.keys.add(hmac: "a-string-secret-at-least-256-bits-long", digestAlgorithm: .sha256)
+            let jwtService = JWTService(client: app.client)
+            await jwtService.keys.add(hmac: "a-string-secret-at-least-256-bits-long", digestAlgorithm: .sha256)
 
             let testUser = TestUser(name: "foo")
-//            let token = try await app.jwt.keys.sign(testUser)
-            let token = testUser.name
+            let token = try await jwtService.keys.sign(testUser)
 
 //            app.jwt.microsoft.applicationIdentifier = ""
             app.get("microsoft") { req async throws in

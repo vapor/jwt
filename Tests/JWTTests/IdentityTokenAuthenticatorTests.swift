@@ -23,9 +23,10 @@ struct IdentityTokenAuthenticatorTests {
     @Test("Audience-aware authenticator rejects a token for another client")
     func audienceAwareAuthenticator() async throws {
         try await withApp { app in
-//            await app.jwt.keys.add(
-//                hmac: "a-string-secret-at-least-256-bits-long",
-//                digestAlgorithm: .sha256)
+            let jwtService = JWTService(client: app.client)
+            await jwtService.keys.add(
+                hmac: "a-string-secret-at-least-256-bits-long",
+                digestAlgorithm: .sha256)
 
             let protected = app.grouped(
                 AuthIdentityToken.authenticator(expectedAudiences: ["client-one", "client-two"]),
@@ -36,15 +37,12 @@ struct IdentityTokenAuthenticatorTests {
                 AuthIdentityToken.guardMiddleware())
             singleAudience.get("identity-single") { _ in HTTPResponse.Status.ok }
 
-            let accepted = ""
-            let rejected = ""
-            let singleAccepted = ""
-//            let accepted = try await app.jwt.keys.sign(
-//                AuthIdentityToken(audience: "client-two", subject: "user"))
-//            let rejected = try await app.jwt.keys.sign(
-//                AuthIdentityToken(audience: "other-client", subject: "user"))
-//            let singleAccepted = try await app.jwt.keys.sign(
-//                AuthIdentityToken(audience: "client-one", subject: "user"))
+            let accepted = try await jwtService.keys.sign(
+                AuthIdentityToken(audience: "client-two", subject: "user"))
+            let rejected = try await jwtService.keys.sign(
+                AuthIdentityToken(audience: "other-client", subject: "user"))
+            let singleAccepted = try await jwtService.keys.sign(
+                AuthIdentityToken(audience: "client-one", subject: "user"))
 
             try await app.testing { client in
                 let acceptedResponse = try await client.get("identity", headers: [.authorization: "Bearer \(accepted)"])
@@ -65,9 +63,10 @@ struct IdentityTokenAuthenticatorTests {
     @Test("Generic identity-token authenticator remains audience-free for compatibility")
     func genericAuthenticatorCompatibility() async throws {
         try await withApp { app in
-//            await app.jwt.keys.add(
-//                hmac: "a-string-secret-at-least-256-bits-long",
-//                digestAlgorithm: .sha256)
+            let jwtService = JWTService(client: app.client)
+            await jwtService.keys.add(
+                hmac: "a-string-secret-at-least-256-bits-long",
+                digestAlgorithm: .sha256)
 
             func genericAuthenticator<Payload: JWTPayload & Authenticatable>(_: Payload.Type) -> any RequestAuthenticator {
                 Payload.authenticator()
@@ -77,9 +76,8 @@ struct IdentityTokenAuthenticatorTests {
                 AuthIdentityToken.guardMiddleware())
             compatible.get("identity-compatible") { _ in HTTPResponse.Status.ok }
 
-//            let token = try await app.jwt.keys.sign(
-//                AuthIdentityToken(audience: "another-client", subject: "user"))
-            let token = ""
+            let token = try await jwtService.keys.sign(
+                AuthIdentityToken(audience: "another-client", subject: "user"))
             try await app.testing { client in
                 let response = try await client.get("identity-compatible", headers: [.authorization: "Bearer \(token)"])
                 #expect(response.status == .ok)

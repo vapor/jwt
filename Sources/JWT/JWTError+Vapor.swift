@@ -1,7 +1,8 @@
-import Vapor
+public import Vapor
+public import HTTPTypes
 
 extension JWTError: @retroactive AbortError {
-    public var status: HTTPResponseStatus {
+    public var status: HTTPResponse.Status {
         .unauthorized
     }
 

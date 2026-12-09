@@ -1,4 +1,5 @@
 import Vapor
+import Logging
 
 let isLoggingConfigured: Bool = {
     LoggingSystem.bootstrap { label in

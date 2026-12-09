@@ -36,7 +36,7 @@ struct JWTTests {
             await jwtService.keys.add(hmac: "another-string-secret-at-least-256-bits-long", digestAlgorithm: .sha256, kid: "a")
             await jwtService.keys.add(hmac: "a-third-string-secret-at-least-256-bits-long", digestAlgorithm: .sha256, kid: "b")
 
-//            jwtService.apple.applicationIdentifier = "..."
+            jwtService.apple.applicationIdentifier = "..."
             app.get("apple") { req async throws -> HTTPResponse.Status in
                 _ = try await jwtService.apple.verify(req)
                 return .ok

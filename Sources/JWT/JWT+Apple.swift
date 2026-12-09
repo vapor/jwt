@@ -1,6 +1,7 @@
 import Logging
 public import Vapor
 public import JWTKit
+import Synchronization
 import HTTPTypes
 #if canImport(FoundationEssentials)
 public import FoundationEssentials
@@ -9,8 +10,16 @@ public import Foundation
 #endif
 
 extension JWTService {
-    public struct Apple: Sendable {
-        let applicationIdentifier: String? = nil
+    public final class Apple: Sendable {
+        public var applicationIdentifier: String? {
+            get {
+                self._applicationIdentifier.withLock { $0 }
+            }
+            set {
+                self._applicationIdentifier.withLock { $0 = newValue }
+            }
+        }
+        private let _applicationIdentifier: Mutex<String?> = .init(nil)
         let cache: JWKSCache
         let jwksEndpoint: URI = "https://appleid.apple.com/auth/keys"
 

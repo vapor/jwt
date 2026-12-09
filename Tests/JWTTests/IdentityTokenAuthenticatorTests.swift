@@ -68,18 +68,15 @@ struct IdentityTokenAuthenticatorTests {
                 hmac: "a-string-secret-at-least-256-bits-long",
                 digestAlgorithm: .sha256)
 
-            func genericAuthenticator<Payload: JWTPayload & Authenticatable>(_: Payload.Type) -> any RequestAuthenticator {
-                Payload.applicationTokenAuthenticator(jwtService: jwtService)
-            }
-            let compatible = app.grouped(
-                genericAuthenticator(AuthIdentityToken.self),
+            let routes = app.grouped(
+                AuthIdentityToken.applicationTokenAuthenticator(jwtService: jwtService),
                 AuthIdentityToken.guardMiddleware())
-            compatible.get("identity-compatible") { _ in HTTPResponse.Status.ok }
+            routes.get("identityTest") { _ in HTTPResponse.Status.ok }
 
             let token = try await jwtService.keys.sign(
                 AuthIdentityToken(audience: "another-client", subject: "user"))
             try await app.testing { client in
-                let response = try await client.get("identity-compatible", headers: [.authorization: "Bearer \(token)"])
+                let response = try await client.get("identityTest", headers: [.authorization: "Bearer \(token)"])
                 #expect(response.status == .internalServerError)
             }
         }

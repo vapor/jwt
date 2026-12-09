@@ -19,7 +19,7 @@ Then pass that to the controller or services where you need it.
 Identity tokens must be verified against the audience identifiers accepted by the application (client IDs for Apple, Google, and Microsoft; project IDs for Firebase). Provider helpers accept `applicationIdentifier`, or use the identifier configured on `jwtService.apple`, `jwtService.google`, `jwtService.microsoft`, or `jwtService.firebaseAuth`:
 
 ```swift
-let token = try await jwtService.apple.verify(req, applicationIdentifier: appleClientID)
+let token = try await jwtService.apple.verify(request, applicationIdentifier: appleClientID)
 ```
 
 To use `jwtService.apple.verify(_:)` without passing the ID each time, configure it first:

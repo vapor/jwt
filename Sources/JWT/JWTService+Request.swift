@@ -18,7 +18,7 @@ extension JWTService {
     public func verifyApplicationToken<Payload>(_ token: String, as type: Payload.Type = Payload.self) async throws -> Payload
     where Payload: JWTPayload {
         guard !(Payload.self is any JWTIdentityToken.Type) else {
-            Logger.current.debug("You must verify identity tokens with an expected audience")
+            Logger.current.warning("You must verify identity tokens with an expected audience")
             throw Abort(.internalServerError)
         }
         return try await self.keys.verify(token, as: Payload.self)

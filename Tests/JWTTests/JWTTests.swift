@@ -353,10 +353,7 @@ struct JWTTests {
                 ).subject.value
             }
             app.get("generic-verify-unchecked") { req async throws -> String in
-                func verifyAsPayload<Payload: JWTPayload>(_ request: Request, as _: Payload.Type) async throws -> Payload {
-                    try await jwtService.verifyApplicationToken(request, as: Payload.self)
-                }
-                return try await verifyAsPayload(req, as: AppleIdentityToken.self).subject.value
+                try await jwtService.verifyApplicationToken(req, as: AppleIdentityToken.self).subject.value
             }
             app.get("google-verify") { req async throws -> String in
                 try await jwtService.google.verify(req).subject.value

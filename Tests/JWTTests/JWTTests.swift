@@ -495,7 +495,8 @@ struct JWTTests {
                     let response = try await client.get(
                         "http://localhost:\(port)/\(route)",
                         headers: [.authorization: "Bearer \(token)"])
-                    #expect(response.status == status, "Expected status \(status) but got \(response.status)", sourceLocation: sourceLocation)
+                    #expect(
+                        response.status == status, "Expected status \(status) but got \(response.status)", sourceLocation: sourceLocation)
                 }
 
                 try await expectStatus("apple-auth", token: validToken, status: .ok)

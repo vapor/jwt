@@ -1,8 +1,9 @@
-public import Vapor
+import HTTPTypes
 public import JWTKit
 import Logging
-import HTTPTypes
 import Synchronization
+public import Vapor
+
 #if canImport(FoundationEssentials)
 public import FoundationEssentials
 #else
@@ -31,12 +32,13 @@ extension JWTService {
         }
 
         private let _applicationIdentifier: Mutex<String?> = .init(nil)
-        private let _jwksEndpoint: Mutex<URI> = .init("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com")
+        private let _jwksEndpoint: Mutex<URI> = .init(
+            "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com")
         private let cache: Mutex<JWKSCache>
         private let client: any Client
 
         init(client: any Client) {
-            self.cache =  .init(.init(uri: _jwksEndpoint.withLock({ $0 }), client: client))
+            self.cache = .init(.init(uri: _jwksEndpoint.withLock({ $0 }), client: client))
             self.client = client
         }
 

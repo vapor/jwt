@@ -1,8 +1,9 @@
-import Logging
-public import Vapor
-public import JWTKit
-import Synchronization
 import HTTPTypes
+public import JWTKit
+import Logging
+import Synchronization
+public import Vapor
+
 #if canImport(FoundationEssentials)
 public import FoundationEssentials
 #else
@@ -36,7 +37,7 @@ extension JWTService {
         private let client: any Client
 
         init(client: any Client) {
-            self.cache =  .init(.init(uri: _jwksEndpoint.withLock({ $0 }), client: client))
+            self.cache = .init(.init(uri: _jwksEndpoint.withLock({ $0 }), client: client))
             self.client = client
         }
 

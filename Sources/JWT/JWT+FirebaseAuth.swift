@@ -84,7 +84,7 @@ extension JWTService {
             let audiences = expectedAudiences ?? (applicationIdentifier ?? self.applicationIdentifier).map { [$0] }
 
             guard let audiences, !audiences.isEmpty, !audiences.contains("") else {
-                throw JWTError.generic(identifier: "Audience", reason: "Apple verification requires a nonempty expected audience")
+                throw JWTError.generic(identifier: "Audience", reason: "Firebase verification requires a nonempty expected audience")
             }
 
             let keys = try await self.keys()

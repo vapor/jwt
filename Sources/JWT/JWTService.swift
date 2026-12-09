@@ -13,6 +13,9 @@ public struct JWTService: Sendable {
     /// Configuration for the Firebase Auth Identity Provider
     public let firebaseAuth: JWTService.FirebaseAuth
 
+    /// Configuration for the Microsoft Identity Provider
+    public let microsoft: JWTService.Microsoft
+
     /// Creates a JWT service with an HTTP client and a key collection.
     ///
     /// - Parameters:
@@ -23,5 +26,6 @@ public struct JWTService: Sendable {
         self.client = client
         self.apple = JWTService.Apple(client: client)
         self.firebaseAuth = JWTService.FirebaseAuth(client: client)
+        self.microsoft = JWTService.Microsoft(client: client)
     }
 }

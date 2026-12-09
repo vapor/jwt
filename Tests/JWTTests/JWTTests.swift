@@ -49,9 +49,9 @@ struct JWTTests {
                 return .ok
             }
 
-            //            app.jwt.microsoft.applicationIdentifier = "..."
+            jwtService.microsoft.applicationIdentifier = "..."
             app.get("microsoft") { req async throws -> HTTPResponse.Status in
-                //                _ = try await req.jwt.microsoft.verify()
+                _ = try await jwtService.microsoft.verify(req)
                 return .ok
             }
 
@@ -378,15 +378,14 @@ struct JWTTests {
                 return ""
             }
             app.get("microsoft-verify") { req async throws -> String in
-                //                try await req.jwt.microsoft.verify().subject.value
-                return ""
+                try await jwtService.microsoft.verify(req).subject.value
             }
             app.get("microsoft-verify-conflict") { req async throws -> String in
-                //                try await req.jwt.microsoft.verify(
-                //                    applicationIdentifier: "microsoft-client",
-                //                    expectedAudiences: ["microsoft-client"]
-                //                ).subject.value
-                return ""
+                try await jwtService.microsoft.verify(
+                    req,
+                    applicationIdentifier: "microsoft-client",
+                    expectedAudiences: ["microsoft-client"]
+                ).subject.value
             }
             app.get("firebase-verify") { req async throws -> String in
                 try await jwtService.firebaseAuth.verify(req).subject.value
@@ -425,7 +424,7 @@ struct JWTTests {
             let validToken = try await signingKeys.sign(validPayload, kid: "test-apple-key")
 
             try await app.testing(.running) { client in
-                guard let port = try await app.server.listeningAddress.port else {
+                guard let port = client.port else {
                     Issue.record("Failed to get port")
                     return
                 }
@@ -491,7 +490,7 @@ struct JWTTests {
 
                 let customKidResponse = try await client.get("apple-verify-custom", headers: [.authorization: "Bearer \(customToken)"])
                 #expect(customKidResponse.status == .ok)
-                #expect(customKidResponse.body.string == "custom-user-id")
+                try #expect(await customKidResponse.body.requireString() == "custom-user-id")
 
                 func expectStatus(
                     _ route: String, token: String, status: HTTPResponse.Status, sourceLocation: SourceLocation = #_sourceLocation
@@ -533,8 +532,8 @@ struct JWTTests {
                     kid: "test-apple-key")
                 try await expectStatus("google-verify", token: otherGoogleToken, status: .unauthorized)
 
-                //                app.jwt.microsoft.jwksEndpoint = "http://localhost:\(port)/mock-apple-jwks"
-                //                app.jwt.microsoft.applicationIdentifier = "microsoft-client"
+                jwtService.microsoft.jwksEndpoint = "http://localhost:\(port)/mock-apple-jwks"
+                jwtService.microsoft.applicationIdentifier = "microsoft-client"
                 let microsoftIssuer = "https://login.microsoftonline.com/11111111-2222-3333-4444-555555555555/v2.0"
                 let microsoftToken = try await signingKeys.sign(
                     ProviderFixture(issuer: microsoftIssuer, audience: "microsoft-client"),
@@ -574,23 +573,22 @@ struct JWTTests {
             let testUser = TestUser(name: "foo")
             let token = try await jwtService.keys.sign(testUser)
 
-            //            app.jwt.microsoft.applicationIdentifier = ""
+            jwtService.microsoft.applicationIdentifier = ""
             app.get("microsoft") { req async throws in
-                //                let token = try await req.jwt.microsoft.verify()
-                //                return token.name ?? "none"
-                return ""
+                let token = try await jwtService.microsoft.verify(req)
+                return token.name ?? "none"
             }
 
             try await app.testing { client in
                 let response1 = try await client.get("microsoft", headers: [.authorization: "Bearer \(token)"])
                 #expect(response1.status == .unauthorized)
 
-                //                app.jwt.microsoft.jwksEndpoint = "https://login.microsoftonline.com/common/discovery/v2.0/keys"
+                jwtService.microsoft.jwksEndpoint = "https://login.microsoftonline.com/common/discovery/v2.0/keys"
                 let response2 = try await client.get("microsoft", headers: [.authorization: "Bearer \(token)"])
                 #expect(response2.status == .unauthorized)
 
                 // Use a non-existent endpoint to show that endpoint switching works
-                //                app.jwt.microsoft.jwksEndpoint = "https://login.microsoftonline.com/nonexistent/endpoint"
+                jwtService.microsoft.jwksEndpoint = "https://login.microsoftonline.com/nonexistent/endpoint"
                 let response3 = try await client.get("microsoft", headers: [.authorization: "Bearer \(token)"])
                 #expect(response3.status == .internalServerError)
             }

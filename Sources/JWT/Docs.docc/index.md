@@ -4,6 +4,16 @@ JWT provides integrations between [JWTKit](https://github.com/vapor/jwt-kit) and
 
 For more details, see the [Vapor Docs](https://docs.vapor.codes/security/jwt/).
 
+## Using a `JWTService`
+
+The `JWTService` wraps the ``JWTKit/JWTKeyCollection`` and provides identity providers on top. To create one, you just need to pass it a `Client`:
+
+```swift
+let jwtService = JWTService(client: app.client)
+```
+
+Then pass that to the controller or services where you need it.
+
 ## Verifying identity tokens
 
 Identity tokens must be verified against the audience identifiers accepted by the application (client IDs for Apple, Google, and Microsoft; project IDs for Firebase). Provider helpers accept `applicationIdentifier`, or use the identifier configured on `app.jwt.apple`, `app.jwt.google`, `app.jwt.microsoft`, or `app.jwt.firebaseAuth`:

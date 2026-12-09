@@ -125,8 +125,7 @@ struct JWTTests {
             }
 
             app.get("me") { req async throws -> String in
-//                try await req.jwt.verify(as: TestUser.self).name
-                return ""
+                try await jwtService.verify(req, as: TestUser.self).name
             }
 
             try await app.testing { client in
@@ -345,7 +344,7 @@ struct JWTTests {
                 return ""
             }
             app.get("generic-verify") { req async throws -> String in
-//                try await req.jwt.verify(as: AppleIdentityToken.self, expectedAudience: "com.example.app").subject.value
+                try await jwtService.verify(req, as: AppleIdentityToken.self, expectedAudience: "com.example.app")
                 return ""
             }
             app.get("generic-verify-multi") { req async throws -> String in
@@ -357,8 +356,7 @@ struct JWTTests {
             }
             app.get("generic-verify-unchecked") { req async throws -> String in
                 func verifyAsPayload<Payload: JWTPayload>(_ request: Request, as _: Payload.Type) async throws -> Payload {
-//                    try await request.jwt.verify(as: Payload.self)
-                    throw JWTError.noKeyProvided
+                    try await jwtService.verify(request, as: Payload.self)
                 }
                 return try await verifyAsPayload(req, as: AppleIdentityToken.self).subject.value
             }

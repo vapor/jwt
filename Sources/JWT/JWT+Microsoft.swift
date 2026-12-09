@@ -23,21 +23,22 @@ extension JWTService {
 
         public var jwksEndpoint: URI {
             get {
-                self._jwksEndpoint.withLock { $0 }
+                self.endpointCache.withLock { $0.0 }
             }
             set {
-                self._jwksEndpoint.withLock { $0 = newValue }
-                self.cache.withLock { $0 = .init(uri: newValue, client: self.client) }
+                let newCache = JWKSCache(uri: newValue, client: self.client)
+                self.endpointCache.withLock { $0 = (newValue, newCache) }
             }
         }
 
         private let _applicationIdentifier: Mutex<String?> = .init(nil)
-        private let _jwksEndpoint: Mutex<URI> = .init("https://login.microsoftonline.com/common/discovery/keys")
-        private let cache: Mutex<JWKSCache>
+        private let endpointCache: Mutex<(URI, JWKSCache)>
         private let client: any Client
 
         init(client: any Client) {
-            self.cache = .init(.init(uri: _jwksEndpoint.withLock({ $0 }), client: client))
+            let endpoint: URI = "https://login.microsoftonline.com/common/discovery/keys"
+            let cache = JWKSCache(uri: endpoint, client: client)
+            self.endpointCache = .init((endpoint, cache))
             self.client = client
         }
 
@@ -48,7 +49,7 @@ extension JWTService {
             trustedAdditionalAudiences: Set<String> = []
         ) async throws -> MicrosoftIdentityToken {
             guard let token = request.headers.bearerAuthorization?.token else {
-                Logger.current.error("Request is missing JWT bearer header.")
+                Logger.current.debug("Request is missing JWT bearer header.")
                 throw Abort(.unauthorized)
             }
             return try await self.verify(
@@ -78,11 +79,13 @@ extension JWTService {
             trustedAdditionalAudiences: Set<String> = []
         ) async throws -> MicrosoftIdentityToken {
             guard applicationIdentifier == nil || expectedAudiences == nil else {
+                Logger.current.warning("You must configure either the applicationIdentifier or expectedAudiences, not both")
                 throw Abort(.internalServerError, reason: "Pass only one of applicationIdentifier and expectedAudiences")
             }
             let audiences = expectedAudiences ?? (applicationIdentifier ?? self.applicationIdentifier).map { [$0] }
 
             guard let audiences, !audiences.isEmpty, !audiences.contains("") else {
+                Logger.current.warning("You must pass a nonempty expected audience")
                 throw Abort(.internalServerError, reason: "Microsoft verification requires a nonempty expected audience")
             }
 
@@ -97,7 +100,7 @@ extension JWTService {
 
         private func keys() async throws -> JWTKeyCollection {
             let collection = JWTKeyCollection()
-            let jwks = try await self.cache.withLock { $0 }.get(using: self.client)
+            let jwks = try await self.endpointCache.withLock { $0.1 }.get(using: self.client)
             try await collection.add(jwks: jwks)
             return collection
         }

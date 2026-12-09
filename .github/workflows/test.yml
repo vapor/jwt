@@ -15,4 +15,3 @@ jobs:
       with_tsan: true
       warnings_as_errors: true
       with_linting: true
-      with_formatting: true

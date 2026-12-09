@@ -33,29 +33,6 @@
 //            return payload
 //        }
 //
-//        /// The audience-free identity-token call remains available for compatibility.
-//        @available(*, deprecated, message: "Audience-free identity verification is insecure; use expectedAudience or expectedAudiences")
-//        @discardableResult
-//        public func verify<Payload>(as _: Payload.Type = Payload.self) async throws -> Payload
-//        where Payload: JWTIdentityToken {
-//            try await self.verifyUncheckedIdentityToken(
-//                [UInt8](self.bearerToken().utf8), as: Payload.self)
-//        }
-//
-//        @available(*, deprecated, message: "Audience-free identity verification is insecure; use expectedAudience or expectedAudiences")
-//        @discardableResult
-//        public func verify<Payload>(_ message: String, as _: Payload.Type = Payload.self) async throws -> Payload
-//        where Payload: JWTIdentityToken {
-//            try await self.verifyUncheckedIdentityToken([UInt8](message.utf8), as: Payload.self)
-//        }
-//
-//        @available(*, deprecated, message: "Audience-free identity verification is insecure; use expectedAudience or expectedAudiences")
-//        @discardableResult
-//        public func verify<Payload>(_ message: some DataProtocol & Sendable, as _: Payload.Type = Payload.self) async throws -> Payload
-//        where Payload: JWTIdentityToken {
-//            try await self.verifyUncheckedIdentityToken(message, as: Payload.self)
-//        }
-//
 //        /// Verifies an identity token for one of this application's audiences.
 //        @discardableResult
 //        public func verify<Payload>(

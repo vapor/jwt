@@ -22,7 +22,7 @@ Identity tokens must be verified against the audience identifiers accepted by th
 let token = try await jwtService.apple.verify(applicationIdentifier: appleClientID)
 ```
 
-To use `jwtService.apple.verify()` without passing the ID each time, configure it first:
+To use `jwtService.apple.verify(_:)` without passing the ID each time, configure it first:
 
 ```swift
 jwtService.apple.applicationIdentifier = appleClientID
@@ -32,7 +32,7 @@ For an endpoint that accepts several audience identifiers, use `expectedAudience
 
 ```swift
 let token = try await jwtService.google.verify(
-    expectedAudiences: [webClientID, mobileClientID]
+    req, expectedAudiences: [webClientID, mobileClientID]
 )
 ```
 
@@ -52,7 +52,7 @@ In Google mobile sign-in, a token requested for a backend server client ID can h
 
 ### Authenticating identity tokens
 
-The `JWTPayload.applicationTokenAuthenticator()` uses generic verification and does not check the audience. If you try to verify a `JWTIdentityToken` using this authenticator, it will fail. For an identity token type that conforms to `Authenticatable`, when the provider's signing keys are registered in the `JWTService`, use the audience-aware overload:
+The `JWTPayload.applicationTokenAuthenticator(jwtService:)` uses generic verification and does not check the audience. If you try to verify a `JWTIdentityToken` using this authenticator, it will fail. For an identity token type that conforms to `Authenticatable`, when the provider's signing keys are registered in the `JWTService`, use the audience-aware overload:
 
 ```swift
 let protected = app.grouped(
@@ -64,11 +64,12 @@ let protected = app.grouped(
 If you have a custom `JWTAuthenticator` whose `Payload` is an identity token, replace it with a bearer authenticator that checks the audience. When using a provider helper to fetch its signing keys, call that helper with an expected audience. For example, with an `AppleUser` type conforming to `Authenticatable`:
 
 ```swift
-struct AppleAuthenticator: AsyncBearerAuthenticator {
+struct AppleAuthenticator: BearerAuthenticator {
     let clientID: String
+    let jwtService: JWTService
 
     func authenticate(bearer: BearerAuthorization, for request: Request) async throws {
-        let token = try await request.jwt.apple.verify(bearer.token, applicationIdentifier: clientID)
+        let token = try await jwtService.apple.verify(req, bearer.token, applicationIdentifier: clientID)
         request.auth.login(AppleUser(subject: token.subject.value))
     }
 }

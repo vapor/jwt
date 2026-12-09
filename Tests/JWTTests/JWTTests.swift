@@ -492,16 +492,14 @@ struct JWTTests {
                 func expectStatus(
                     _ route: String, token: String, status: HTTPResponse.Status, sourceLocation: SourceLocation = #_sourceLocation
                 ) async throws {
-                    let response = try await client.get(
-                        "http://localhost:\(port)/\(route)",
-                        headers: [.authorization: "Bearer \(token)"])
+                    let response = try await client.get("\(route)", headers: [.authorization: "Bearer \(token)"])
                     #expect(
                         response.status == status, "Expected status \(status) but got \(response.status)", sourceLocation: sourceLocation)
                 }
 
                 try await expectStatus("apple-auth", token: validToken, status: .ok)
                 try await expectStatus("apple-auth", token: wrongAudienceToken, status: .unauthorized)
-                try await expectStatus("apple-verify-conflict", token: validToken, status: .unauthorized)
+                try await expectStatus("apple-verify-conflict", token: validToken, status: .internalServerError)
                 try await expectStatus("generic-verify", token: validToken, status: .ok)
                 try await expectStatus("generic-verify", token: wrongAudienceToken, status: .unauthorized)
                 try await expectStatus("generic-verify-unchecked", token: wrongAudienceToken, status: .internalServerError)
@@ -522,7 +520,7 @@ struct JWTTests {
                     ProviderFixture(issuer: "https://accounts.google.com", audience: "server-client"),
                     kid: "test-apple-key")
                 try await expectStatus("google-verify", token: googleToken, status: .ok)
-                try await expectStatus("google-verify-conflict", token: googleToken, status: .unauthorized)
+                try await expectStatus("google-verify-conflict", token: googleToken, status: .internalServerError)
                 try await expectStatus("google-verify-presenter", token: googleToken, status: .ok)
                 try await expectStatus("google-verify-wrong-presenter", token: googleToken, status: .unauthorized)
                 let otherGoogleToken = try await signingKeys.sign(
@@ -537,7 +535,7 @@ struct JWTTests {
                     ProviderFixture(issuer: microsoftIssuer, audience: "microsoft-client"),
                     kid: "test-apple-key")
                 try await expectStatus("microsoft-verify", token: microsoftToken, status: .ok)
-                try await expectStatus("microsoft-verify-conflict", token: microsoftToken, status: .unauthorized)
+                try await expectStatus("microsoft-verify-conflict", token: microsoftToken, status: .internalServerError)
                 let otherMicrosoftToken = try await signingKeys.sign(
                     ProviderFixture(issuer: microsoftIssuer, audience: "other-client"),
                     kid: "test-apple-key")
@@ -549,7 +547,7 @@ struct JWTTests {
                     ProviderFixture(issuer: "https://securetoken.google.com/project-one", audience: "project-one"),
                     kid: "test-apple-key")
                 try await expectStatus("firebase-verify", token: firebaseToken, status: .ok)
-                try await expectStatus("firebase-verify-conflict", token: firebaseToken, status: .unauthorized)
+                try await expectStatus("firebase-verify-conflict", token: firebaseToken, status: .internalServerError)
                 let otherFirebaseToken = try await signingKeys.sign(
                     ProviderFixture(issuer: "https://securetoken.google.com/project-two", audience: "project-two"),
                     kid: "test-apple-key")
@@ -557,7 +555,7 @@ struct JWTTests {
                 try await expectStatus("firebase-verify-multi", token: otherFirebaseToken, status: .ok)
 
                 jwtService.apple.applicationIdentifier = nil
-                try await expectStatus("apple-verify", token: wrongAudienceToken, status: .unauthorized)
+                try await expectStatus("apple-verify", token: wrongAudienceToken, status: .internalServerError)
             }
         }
     }

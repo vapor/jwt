@@ -3,7 +3,6 @@ public import Vapor
 
 /// Holds the key collection and HTTP client for an application's JWT integration.
 public struct JWTService: Sendable {
-    let client: any Client
     /// The key collection used to sign and verify tokens.
     public let keys: JWTKeyCollection
 
@@ -26,7 +25,6 @@ public struct JWTService: Sendable {
     ///   - keys: The key collection to use. The default is a new, empty collection.
     public init(client: any Client, keys: JWTKeyCollection = .init()) {
         self.keys = keys
-        self.client = client
         self.apple = JWTService.Apple(client: client)
         self.firebaseAuth = JWTService.FirebaseAuth(client: client)
         self.microsoft = JWTService.Microsoft(client: client)

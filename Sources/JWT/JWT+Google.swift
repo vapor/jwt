@@ -98,14 +98,12 @@ extension JWTService {
             trustedAuthorizedPresenters: Set<String>? = nil
         ) async throws -> GoogleIdentityToken {
             guard applicationIdentifier == nil || expectedAudiences == nil else {
-                throw JWTError.generic(
-                    identifier: "Audience",
-                    reason: "Pass only one of applicationIdentifier and expectedAudiences")
+                throw Abort(.internalServerError, reason: "Pass only one of applicationIdentifier and expectedAudiences")
             }
             let audiences = expectedAudiences ?? (applicationIdentifier ?? self.applicationIdentifier).map { [$0] }
 
             guard let audiences, !audiences.isEmpty, !audiences.contains("") else {
-                throw JWTError.generic(identifier: "Audience", reason: "Google verification requires a nonempty expected audience")
+                throw Abort(.internalServerError, reason: "Google verification requires a nonempty expected audience")
             }
 
             let keys = try await self.keys()
@@ -140,7 +138,7 @@ extension JWTService {
 
         private func keys() async throws -> JWTKeyCollection {
             let collection = JWTKeyCollection()
-            let jwks = try await self.cache.withLock { $0 }.get()
+            let jwks = try await self.cache.withLock { $0 }.get(using: self.client)
             try await collection.add(jwks: jwks)
             return collection
         }

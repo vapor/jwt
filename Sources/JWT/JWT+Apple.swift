@@ -48,7 +48,7 @@ extension JWTService {
             trustedAdditionalAudiences: Set<String> = []
         ) async throws -> AppleIdentityToken {
             guard let token = request.headers.bearerAuthorization?.token else {
-                Logger.current.error("Request is missing JWT bearer header.")
+                Logger.current.debug("Request is missing JWT bearer header.")
                 throw Abort(.unauthorized)
             }
             return try await self.verify(
@@ -78,14 +78,12 @@ extension JWTService {
             trustedAdditionalAudiences: Set<String> = []
         ) async throws -> AppleIdentityToken {
             guard applicationIdentifier == nil || expectedAudiences == nil else {
-                throw JWTError.generic(
-                    identifier: "Audience",
-                    reason: "Pass only one of applicationIdentifier and expectedAudiences")
+                throw Abort(.internalServerError, reason: "Pass only one of applicationIdentifier and expectedAudiences")
             }
             let audiences = expectedAudiences ?? (applicationIdentifier ?? self.applicationIdentifier).map { [$0] }
 
             guard let audiences, !audiences.isEmpty, !audiences.contains("") else {
-                throw JWTError.generic(identifier: "Audience", reason: "Apple verification requires a nonempty expected audience")
+                throw Abort(.internalServerError, reason: "Apple verification requires a nonempty expected audience")
             }
 
             let keys = try await self.keys()
@@ -99,7 +97,7 @@ extension JWTService {
 
         private func keys() async throws -> JWTKeyCollection {
             let collection = JWTKeyCollection()
-            let jwks = try await self.cache.withLock { $0 }.get()
+            let jwks = try await self.cache.withLock { $0 }.get(using: self.client)
             try await collection.add(jwks: jwks)
             return collection
         }

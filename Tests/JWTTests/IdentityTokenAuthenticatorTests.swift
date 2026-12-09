@@ -60,8 +60,8 @@ struct IdentityTokenAuthenticatorTests {
         }
     }
 
-    @Test("Generic identity-token authenticator remains audience-free for compatibility")
-    func genericAuthenticatorCompatibility() async throws {
+    @Test("Test Using Identity Token as an Application Token fails")
+    func identityTokenCannotBeUsedAsApplicationToken() async throws {
         try await withApp { app in
             let jwtService = JWTService(client: app.client)
             await jwtService.keys.add(
@@ -69,7 +69,7 @@ struct IdentityTokenAuthenticatorTests {
                 digestAlgorithm: .sha256)
 
             func genericAuthenticator<Payload: JWTPayload & Authenticatable>(_: Payload.Type) -> any RequestAuthenticator {
-                Payload.authenticator(jwtService: jwtService)
+                Payload.applicationTokenAuthenticator(jwtService: jwtService)
             }
             let compatible = app.grouped(
                 genericAuthenticator(AuthIdentityToken.self),
@@ -80,7 +80,7 @@ struct IdentityTokenAuthenticatorTests {
                 AuthIdentityToken(audience: "another-client", subject: "user"))
             try await app.testing { client in
                 let response = try await client.get("identity-compatible", headers: [.authorization: "Bearer \(token)"])
-                #expect(response.status == .ok)
+                #expect(response.status == .internalServerError)
             }
         }
     }

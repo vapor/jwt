@@ -2,7 +2,7 @@ public import Vapor
 public import JWTKit
 
 extension JWTPayload where Self: Authenticatable {
-    public static func authenticator(jwtService: JWTService) -> any RequestAuthenticator {
+    public static func applicationTokenAuthenticator(jwtService: JWTService) -> any RequestAuthenticator {
         JWTPayloadAuthenticator<Self>(jwtService: jwtService)
     }
 }
@@ -66,6 +66,6 @@ public protocol JWTAuthenticator: BearerAuthenticator {
 
 extension JWTAuthenticator {
     public func authenticate(bearer: BearerAuthorization, for request: Request) async throws {
-        try await self.authenticate(jwt: jwtService.keys.verify(bearer.token), for: request)
+        try await self.authenticate(jwt: jwtService.verifyApplicationToken(bearer.token), for: request)
     }
 }

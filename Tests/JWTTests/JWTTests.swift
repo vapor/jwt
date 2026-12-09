@@ -63,7 +63,7 @@ struct JWTTests {
 
             // Fetch and verify JWT from incoming request.
             app.get("me") { req async throws -> HTTPResponse.Status in
-                try await jwtService.verify(req, as: TestPayload.self)
+                try await jwtService.verifyApplicationToken(req, as: TestPayload.self)
                 return .ok
             }
 
@@ -83,7 +83,7 @@ struct JWTTests {
 
             // middleware-based authentication
             // using req.auth.require
-            let secure = app.grouped(TestUser.authenticator(jwtService: jwtService), TestUser.guardMiddleware())
+            let secure = app.grouped(TestUser.applicationTokenAuthenticator(jwtService: jwtService), TestUser.guardMiddleware())
             secure.get("auth") { req -> TestUser in
                 if let user = req.auth.get(TestUser.self) {
                     return user
@@ -125,7 +125,7 @@ struct JWTTests {
             }
 
             app.get("me") { req async throws -> String in
-                try await jwtService.verify(req, as: TestUser.self).name
+                try await jwtService.verifyApplicationToken(req, as: TestUser.self).name
             }
 
             try await app.testing { client in
@@ -356,7 +356,7 @@ struct JWTTests {
             }
             app.get("generic-verify-unchecked") { req async throws -> String in
                 func verifyAsPayload<Payload: JWTPayload>(_ request: Request, as _: Payload.Type) async throws -> Payload {
-                    try await jwtService.verify(request, as: Payload.self)
+                    try await jwtService.verifyApplicationToken(request, as: Payload.self)
                 }
                 return try await verifyAsPayload(req, as: AppleIdentityToken.self).subject.value
             }

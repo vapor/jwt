@@ -496,11 +496,11 @@ struct JWTTests {
                 #expect(customKidResponse.status == .ok)
                 #expect(customKidResponse.body.string == "custom-user-id")
 
-                func expectStatus(_ route: String, token: String, status: HTTPResponse.Status) async throws {
+                func expectStatus(_ route: String, token: String, status: HTTPResponse.Status, sourceLocation: SourceLocation = #_sourceLocation) async throws {
                     let response = try await client.get(
                         "http://localhost:\(port)/\(route)",
                         headers: [.authorization: "Bearer \(token)"])
-                    #expect(response.status == status)
+                    #expect(response.status == status, sourceLocation: sourceLocation)
                 }
 
                 try await expectStatus("apple-auth", token: validToken, status: .ok)
@@ -508,7 +508,7 @@ struct JWTTests {
                 try await expectStatus("apple-verify-conflict", token: validToken, status: .unauthorized)
                 try await expectStatus("generic-verify", token: validToken, status: .ok)
                 try await expectStatus("generic-verify", token: wrongAudienceToken, status: .unauthorized)
-                try await expectStatus("generic-verify-unchecked", token: wrongAudienceToken, status: .ok)
+                try await expectStatus("generic-verify-unchecked", token: wrongAudienceToken, status: .internalServerError)
 
                 let mixedAudienceToken = try await signingKeys.sign(
                     ProviderFixture(

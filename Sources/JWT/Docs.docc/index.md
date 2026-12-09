@@ -52,7 +52,7 @@ In Google mobile sign-in, a token requested for a backend server client ID can h
 
 ### Authenticating identity tokens
 
-The `JWTPayload.authenticator()` uses generic verification and does not check the audience. For an identity token type that conforms to `Authenticatable`, when the provider's signing keys are registered in the `JWTService`, use the audience-aware overload:
+The `JWTPayload.applicationTokenAuthenticator()` uses generic verification and does not check the audience. If you try to verify a `JWTIdentityToken` using this authenticator, it will fail. For an identity token type that conforms to `Authenticatable`, when the provider's signing keys are registered in the `JWTService`, use the audience-aware overload:
 
 ```swift
 let protected = app.grouped(

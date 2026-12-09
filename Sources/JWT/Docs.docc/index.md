@@ -16,22 +16,22 @@ Then pass that to the controller or services where you need it.
 
 ## Verifying identity tokens
 
-Identity tokens must be verified against the audience identifiers accepted by the application (client IDs for Apple, Google, and Microsoft; project IDs for Firebase). Provider helpers accept `applicationIdentifier`, or use the identifier configured on `app.jwt.apple`, `app.jwt.google`, `app.jwt.microsoft`, or `app.jwt.firebaseAuth`:
+Identity tokens must be verified against the audience identifiers accepted by the application (client IDs for Apple, Google, and Microsoft; project IDs for Firebase). Provider helpers accept `applicationIdentifier`, or use the identifier configured on `jwtService.apple`, `jwtService.google`, `jwtService.microsoft`, or `jwtService.firebaseAuth`:
 
 ```swift
-let token = try await req.jwt.apple.verify(applicationIdentifier: appleClientID)
+let token = try await jwtService.apple.verify(applicationIdentifier: appleClientID)
 ```
 
-To use `req.jwt.apple.verify()` without passing the ID each time, configure it first:
+To use `jwtService.apple.verify()` without passing the ID each time, configure it first:
 
 ```swift
-app.jwt.apple.applicationIdentifier = appleClientID
+jwtService.apple.applicationIdentifier = appleClientID
 ```
 
 For an endpoint that accepts several audience identifiers, use `expectedAudiences`:
 
 ```swift
-let token = try await req.jwt.google.verify(
+let token = try await jwtService.google.verify(
     expectedAudiences: [webClientID, mobileClientID]
 )
 ```
@@ -74,4 +74,4 @@ struct AppleAuthenticator: AsyncBearerAuthenticator {
 }
 ```
 
-Pass either `applicationIdentifier` or `expectedAudiences` in a provider helper call. An explicit audience list overrides an identifier configured on `app.jwt.<provider>` for that call.
+Pass either `applicationIdentifier` or `expectedAudiences` in a provider helper call. An explicit audience list overrides an identifier configured on `jwtService.<provider>` for that call.

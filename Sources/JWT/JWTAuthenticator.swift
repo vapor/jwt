@@ -9,7 +9,7 @@ extension JWTPayload where Self: Authenticatable {
 
 extension JWTIdentityToken where Self: Authenticatable {
     /// Authenticates an identity token only when it was issued for this audience.
-    /// The signing keys must be registered in `app.jwt.keys`.
+    /// The signing keys must be registered in the `JWTService`.
     public static func authenticator(
         jwtService: JWTService,
         expectedAudience: String,
@@ -22,7 +22,7 @@ extension JWTIdentityToken where Self: Authenticatable {
     }
 
     /// Authenticates an identity token for any of the configured audiences.
-    /// The signing keys must be registered in `app.jwt.keys`.
+    /// The signing keys must be registered in the `JWTService`.
     public static func authenticator(
         jwtService: JWTService,
         expectedAudiences: some Sequence<String>,

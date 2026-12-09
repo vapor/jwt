@@ -48,7 +48,7 @@ struct IdentityTokenAuthenticatorTests {
                 let acceptedResponse = try await client.get("identity", headers: [.authorization: "Bearer \(accepted)"])
                 #expect(acceptedResponse.status == .ok)
 
-                let rejectedResponse = try await client.get("identity", headers: [.authorization: "Bearer: \(rejected)"])
+                let rejectedResponse = try await client.get("identity", headers: [.authorization: "Bearer \(rejected)"])
                 #expect(rejectedResponse.status == .unauthorized)
 
                 let singleAccepted = try await client.get("identity-single", headers: [.authorization: "Bearer \(singleAccepted)"])

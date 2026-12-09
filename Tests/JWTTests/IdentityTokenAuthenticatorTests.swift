@@ -29,11 +29,11 @@ struct IdentityTokenAuthenticatorTests {
                 digestAlgorithm: .sha256)
 
             let protected = app.grouped(
-                AuthIdentityToken.authenticator(expectedAudiences: ["client-one", "client-two"]),
+                AuthIdentityToken.authenticator(jwtService: jwtService, expectedAudiences: ["client-one", "client-two"]),
                 AuthIdentityToken.guardMiddleware())
             protected.get("identity") { _ in HTTPResponse.Status.ok }
             let singleAudience = app.grouped(
-                AuthIdentityToken.authenticator(expectedAudience: "client-one"),
+                AuthIdentityToken.authenticator(jwtService: jwtService, expectedAudience: "client-one"),
                 AuthIdentityToken.guardMiddleware())
             singleAudience.get("identity-single") { _ in HTTPResponse.Status.ok }
 

@@ -11,10 +11,12 @@ extension JWTIdentityToken where Self: Authenticatable {
     /// Authenticates an identity token only when it was issued for this audience.
     /// The signing keys must be registered in `app.jwt.keys`.
     public static func authenticator(
+        jwtService: JWTService,
         expectedAudience: String,
         trustedAdditionalAudiences: Set<String> = []
     ) -> any RequestAuthenticator {
         JWTIdentityTokenAuthenticator<Self>(
+            jwtService: jwtService,
             expectedAudiences: [expectedAudience],
             trustedAdditionalAudiences: trustedAdditionalAudiences)
     }
@@ -22,10 +24,12 @@ extension JWTIdentityToken where Self: Authenticatable {
     /// Authenticates an identity token for any of the configured audiences.
     /// The signing keys must be registered in `app.jwt.keys`.
     public static func authenticator(
+        jwtService: JWTService,
         expectedAudiences: some Sequence<String>,
         trustedAdditionalAudiences: Set<String> = []
     ) -> any RequestAuthenticator {
         JWTIdentityTokenAuthenticator<Self>(
+            jwtService: jwtService,
             expectedAudiences: Set(expectedAudiences),
             trustedAdditionalAudiences: trustedAdditionalAudiences)
     }
@@ -33,16 +37,17 @@ extension JWTIdentityToken where Self: Authenticatable {
 
 private struct JWTIdentityTokenAuthenticator<Payload>: BearerAuthenticator
 where Payload: JWTIdentityToken & Authenticatable {
+    let jwtService: JWTService
     let expectedAudiences: Set<String>
     let trustedAdditionalAudiences: Set<String>
 
     func authenticate(bearer: BearerAuthorization, for request: Request) async throws {
-//        let token: Payload = try await request.jwt.verify(
-//            bearer.token,
-//            as: Payload.self,
-//            expectedAudiences: self.expectedAudiences,
-//            trustedAdditionalAudiences: self.trustedAdditionalAudiences)
-//        request.auth.login(token)
+        let token: Payload = try await jwtService.keys.verify(
+            bearer.token,
+            as: Payload.self,
+            expectedAudiences: self.expectedAudiences,
+            trustedAdditionalAudiences: self.trustedAdditionalAudiences)
+        request.auth.login(token)
     }
 }
 

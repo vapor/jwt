@@ -55,9 +55,9 @@ struct JWTTests {
                 return .ok
             }
 
-            //            app.jwt.firebaseAuth.applicationIdentifier = "..."
+            jwtService.firebaseAuth.applicationIdentifier = "..."
             app.get("firebase") { req async throws -> HTTPResponse.Status in
-                //                _ = try await req.jwt.firebaseAuth.verify()
+                _ = try await jwtService.firebaseAuth.verify(req)
                 return .ok
             }
 
@@ -389,19 +389,18 @@ struct JWTTests {
                 return ""
             }
             app.get("firebase-verify") { req async throws -> String in
-                //                try await req.jwt.firebaseAuth.verify().subject.value
-                return ""
+                try await jwtService.firebaseAuth.verify(req).subject.value
             }
             app.get("firebase-verify-conflict") { req async throws -> String in
-                //                try await req.jwt.firebaseAuth.verify(
-                //                    applicationIdentifier: "project-one",
-                //                    expectedAudiences: ["project-one"]
-                //                ).subject.value
-                return ""
+                try await jwtService.firebaseAuth.verify(
+                    req,
+                    applicationIdentifier: "project-one",
+                    expectedAudiences: ["project-one"]
+                ).subject.value
             }
             app.get("firebase-verify-multi") { req async throws -> String in
-                //                try await req.jwt.firebaseAuth.verify(expectedAudiences: ["project-one", "project-two"]).subject.value
-                return ""
+                try await jwtService.firebaseAuth.verify(req, expectedAudiences: ["project-one", "project-two"]).subject.value
+
             }
 
             let privateKey = try Insecure.RSA.PrivateKey(pem: rsaPrivateKeyPEM)
@@ -547,8 +546,8 @@ struct JWTTests {
                     kid: "test-apple-key")
                 try await expectStatus("microsoft-verify", token: otherMicrosoftToken, status: .unauthorized)
 
-                //                app.jwt.firebaseAuth.jwksEndpoint = "http://localhost:\(port)/mock-apple-jwks"
-                //                app.jwt.firebaseAuth.applicationIdentifier = "project-one"
+                jwtService.firebaseAuth.jwksEndpoint = "http://localhost:\(port)/mock-apple-jwks"
+                jwtService.firebaseAuth.applicationIdentifier = "project-one"
                 let firebaseToken = try await signingKeys.sign(
                     ProviderFixture(issuer: "https://securetoken.google.com/project-one", audience: "project-one"),
                     kid: "test-apple-key")

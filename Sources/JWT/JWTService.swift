@@ -7,8 +7,11 @@ public struct JWTService: Sendable {
     /// The key collection used to sign and verify tokens.
     public let keys: JWTKeyCollection
 
-    /// Configuration for the Apple Identity Provider JWT
+    /// Configuration for the Apple Identity Provider
     public let apple: JWTService.Apple
+
+    /// Configuration for the Firebase Auth Identity Provider
+    public let firebaseAuth: JWTService.FirebaseAuth
 
     /// Creates a JWT service with an HTTP client and a key collection.
     ///
@@ -19,5 +22,6 @@ public struct JWTService: Sendable {
         self.keys = keys
         self.client = client
         self.apple = JWTService.Apple(client: client)
+        self.firebaseAuth = JWTService.FirebaseAuth(client: client)
     }
 }

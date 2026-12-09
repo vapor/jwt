@@ -1,11 +1,17 @@
 public import Vapor
 public import JWTKit
 
-// Service to configure keys and identity-provider configuration for applications
+/// Holds the key collection and HTTP client for an application's JWT integration.
 public struct JWTService: Sendable {
     let client: any Client
+    /// The key collection used to sign and verify tokens.
     public let keys: JWTKeyCollection
 
+    /// Creates a JWT service with an HTTP client and a key collection.
+    ///
+    /// - Parameters:
+    ///   - client: The HTTP client for fetching provider signing keys.
+    ///   - keys: The key collection to use. The default is a new, empty collection.
     public init(client: any Client, keys: JWTKeyCollection = .init()) {
         self.keys = keys
         self.client = client

@@ -1,4 +1,5 @@
 import JWT
+import JWTKit
 import Vapor
 
 struct TestUser: Content, Authenticatable, JWTPayload {

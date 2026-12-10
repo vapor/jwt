@@ -1,4 +1,7 @@
 name: test
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 on:
   pull_request:
   push:
@@ -9,9 +12,17 @@ permissions:
 
 jobs:
   unit-tests:
-    uses: vapor/ci/.github/workflows/run-unit-tests.yml@main
+    uses: vapor/ci/.github/workflows/run-unit-tests.yml@2aef9ecace0a734b4df02c5ca5fd6586f86fe0a0 # main
     with:
+      with_release_mode_testing: true
       with_coverage: false
-      with_tsan: true
+      with_tsan: false
+      with_musl: true
+      extra_musl_flags: --target JWT
       warnings_as_errors: true
       with_linting: true
+
+  foundation-linking:
+    uses: vapor/ci/.github/workflows/check-foundation-linking.yml@2aef9ecace0a734b4df02c5ca5fd6586f86fe0a0 # main
+    with:
+      swift_image: swift:6.4

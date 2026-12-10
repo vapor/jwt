@@ -1,5 +1,5 @@
-import Vapor
+public import JWTKit
+public import Vapor
 
-/// A thread-safe and atomic class for retrieving JSON Web Key Sets which honors the
-/// HTTP `Cache-Control`, `Expires` and `Etag` headers.
+/// A Vapor `EndpointCache` that retrieves and caches a JSON Web Key Set from an HTTP endpoint.
 public typealias JWKSCache = EndpointCache<JWKS>

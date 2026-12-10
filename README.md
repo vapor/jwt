@@ -19,7 +19,7 @@
         <img src="https://img.shields.io/github/actions/workflow/status/vapor/jwt/test.yml?event=push&style=plastic&logo=github&label=tests&logoColor=%23ccc" alt="Continuous Integration">
     </a>
     <a href="https://swift.org">
-        <img src="https://design.vapor.codes/images/swift62up.svg" alt="Swift 6.2+">
+        <img src="https://design.vapor.codes/images/swift64up.svg" alt="Swift 6.4+">
     </a>
 </p>
 <br>
@@ -32,7 +32,7 @@ This package integrates [JWTKit](https://github.com/vapor/jwt-kit.git) with Vapo
 Use the SPM string to easily include the package in your `Package.swift` file.
 
 ```swift
-.package(url: "https://github.com/vapor/jwt.git", from: "5.0.0")
+.package(url: "https://github.com/vapor/jwt.git", from: "6.0.0-beta")
 ```
 
 and add it to your target's dependencies:

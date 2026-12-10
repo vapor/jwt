@@ -1,6 +1,10 @@
+import Foundation
+import HTTPTypes
 import JWT
 import JWTKit
+import RoutingKit
 import Testing
+import Vapor
 import VaporTesting
 
 @Suite("JWTTests")
@@ -26,39 +30,40 @@ struct JWTTests {
         }
 
         try await withApp { app in
-            await app.jwt.keys.add(hmac: "a-string-secret-at-least-256-bits-long", digestAlgorithm: .sha256)
+            let jwtService = JWTService(client: app.client)
+            await jwtService.keys.add(hmac: "a-string-secret-at-least-256-bits-long", digestAlgorithm: .sha256)
 
-            await app.jwt.keys.add(hmac: "another-string-secret-at-least-256-bits-long", digestAlgorithm: .sha256, kid: "a")
-            await app.jwt.keys.add(hmac: "a-third-string-secret-at-least-256-bits-long", digestAlgorithm: .sha256, kid: "b")
+            await jwtService.keys.add(hmac: "another-string-secret-at-least-256-bits-long", digestAlgorithm: .sha256, kid: "a")
+            await jwtService.keys.add(hmac: "a-third-string-secret-at-least-256-bits-long", digestAlgorithm: .sha256, kid: "b")
 
-            app.jwt.apple.applicationIdentifier = "..."
-            app.get("apple") { req async throws -> HTTPStatus in
-                _ = try await req.jwt.apple.verify()
+            jwtService.apple.applicationIdentifier = "..."
+            app.get("apple") { req async throws -> HTTPResponse.Status in
+                _ = try await jwtService.apple.verify(req)
                 return .ok
             }
 
-            app.jwt.google.applicationIdentifier = "..."
-            app.jwt.google.gSuiteDomainName = "..."
-            app.get("google") { req async throws -> HTTPStatus in
-                _ = try await req.jwt.google.verify()
+            jwtService.google.applicationIdentifier = "..."
+            jwtService.google.gSuiteDomainName = "..."
+            app.get("google") { req async throws -> HTTPResponse.Status in
+                _ = try await jwtService.google.verify(req)
                 return .ok
             }
 
-            app.jwt.microsoft.applicationIdentifier = "..."
-            app.get("microsoft") { req async throws -> HTTPStatus in
-                _ = try await req.jwt.microsoft.verify()
+            jwtService.microsoft.applicationIdentifier = "..."
+            app.get("microsoft") { req async throws -> HTTPResponse.Status in
+                _ = try await jwtService.microsoft.verify(req)
                 return .ok
             }
 
-            app.jwt.firebaseAuth.applicationIdentifier = "..."
-            app.get("firebase") { req async throws -> HTTPStatus in
-                _ = try await req.jwt.firebaseAuth.verify()
+            jwtService.firebaseAuth.applicationIdentifier = "..."
+            app.get("firebase") { req async throws -> HTTPResponse.Status in
+                _ = try await jwtService.firebaseAuth.verify(req)
                 return .ok
             }
 
             // Fetch and verify JWT from incoming request.
-            app.get("me") { req async throws -> HTTPStatus in
-                try await req.jwt.verify(as: TestPayload.self)
+            app.get("me") { req async throws -> HTTPResponse.Status in
+                try await jwtService.verifyApplicationToken(req, as: TestPayload.self)
                 return .ok
             }
 
@@ -72,13 +77,13 @@ struct JWTTests {
                 )
                 // Return the signed JWT
                 return try await [
-                    "token": req.jwt.sign(payload, kid: "a")
+                    "token": jwtService.keys.sign(payload, kid: "a")
                 ]
             }
 
             // middleware-based authentication
             // using req.auth.require
-            let secure = app.grouped(TestUser.authenticator(), TestUser.guardMiddleware())
+            let secure = app.grouped(TestUser.applicationTokenAuthenticator(jwtService: jwtService), TestUser.guardMiddleware())
             secure.get("auth") { req -> TestUser in
                 if let user = req.auth.get(TestUser.self) {
                     return user
@@ -92,75 +97,54 @@ struct JWTTests {
             let token =
                 "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ2YXBvciIsImV4cCI6NjQwOTIyMTEyMDAsImFkbWluIjp0cnVlfQ.023MpwVrTea_vZ7uzgZGN1dB-XK88BSC0oyLnQDbxSI"
 
-            try await app.test(
-                .GET, "me", headers: ["Authorization": "Bearer \(token)"]
-            ) { res async in
-                #expect(res.status == .ok)
-            }
+            try await app.testing { client in
+                let meResponse = try await client.get("me", headers: [.authorization: "Bearer \(token)"])
+                #expect(meResponse.status == .ok)
 
-            try await app.test(.POST, "login") { res async throws in
-                #expect(res.status == .ok)
-                _ = try #require(res.content.decode([String: String].self)["token"])
+                let loginResponse = try await client.post("login")
+                #expect(loginResponse.status == .ok)
+                _ = try await #require(loginResponse.content.decode([String: String].self)["token"])
             }
         }
     }
 
-    // Manual authentication using req.jwt.verify
+    // Manual authentication using jwtService.verify
     @Test("Test Manual Authentication")
     func manualAuthentication() async throws {
         try await withApp { app in
             // configures an es512 signer using random key
-            await app.jwt.keys.add(ecdsa: ES512PrivateKey())
+            let jwtService = JWTService(client: app.client)
+            await jwtService.keys.add(ecdsa: ES512PrivateKey())
 
             // sign a token
             app.post("login") { req async throws -> LoginResponse in
-                let credentials = try req.content.decode(LoginCredentials.self)
+                let credentials = try await req.content.decode(LoginCredentials.self)
                 return try await LoginResponse(
-                    token: req.jwt.sign(TestUser(name: credentials.name))
+                    token: jwtService.keys.sign(TestUser(name: credentials.name))
                 )
             }
 
             app.get("me") { req async throws -> String in
-                try await req.jwt.verify(as: TestUser.self).name
+                try await jwtService.verifyApplicationToken(req, as: TestUser.self).name
             }
 
-            // stores the token created during login
-            var token: String?
-
-            // test login
-            try await app.testing().test(
-                .POST, "login",
-                beforeRequest: { req in
+            try await app.testing { client in
+                // test login
+                let tokenResponse = try await client.post("login") { req in
                     try req.content.encode(LoginCredentials(name: "foo"))
-                },
-                afterResponse: { res async throws in
-                    #expect(res.status == .ok)
-                    expectContent(LoginResponse.self, res) { login in
-                        token = login.token
-                    }
                 }
-            )
+                let login = try await tokenResponse.content.decode(LoginResponse.self)
+                let token = login.token
 
-            guard let t = token else {
-                Issue.record("login failed")
-                return
-            }
+                let authResponse = try await client.get("me", headers: [.authorization: "Bearer \(token)"])
+                #expect(authResponse.status == .ok)
+                #expect(authResponse.body.string == "foo")
 
-            // test manual authentication using req.jwt.verify
-            try await app.testing().test(
-                .GET, "me", headers: ["authorization": "Bearer \(t)"]
-            ) { res async in
-                #expect(res.status == .ok)
-                #expect(res.body.string == "foo")
-            }
-
-            // create a token from a different signer
-            let fakeToken = try await JWTKeyCollection()
-                .add(ecdsa: ES512PrivateKey()).sign(TestUser(name: "bob"))
-            try await app.testing().test(
-                .GET, "me", headers: ["authorization": "Bearer \(fakeToken)"]
-            ) { res async in
-                #expect(res.status == .unauthorized)
+                // create a token from a different signer
+                let fakeToken = try await JWTKeyCollection()
+                    .add(ecdsa: ES512PrivateKey()).sign(TestUser(name: "bob"))
+                let fakeTokenResponse = try await client.get("me", headers: [.authorization: "Bearer \(fakeToken)"])
+                #expect(fakeTokenResponse.status == .unauthorized)
             }
         }
     }
@@ -170,19 +154,20 @@ struct JWTTests {
     func middlewareAuthentication() async throws {
         try await withApp { app in
             // configures an es512 signer using random key
-            await app.jwt.keys.add(ecdsa: ES512PrivateKey())
+            let jwtService = JWTService(client: app.client)
+            await jwtService.keys.add(ecdsa: ES512PrivateKey())
 
-            // jwt creation using req.jwt.sign
             app.post("login") { req async throws -> LoginResponse in
-                let credentials = try req.content.decode(LoginCredentials.self)
-                return try await LoginResponse(
-                    token: req.jwt.sign(TestUser(name: credentials.name))
+                let credentials = try await req.content.decode(LoginCredentials.self)
+                let token = try await jwtService.keys.sign(TestUser(name: credentials.name))
+                return LoginResponse(
+                    token: token
                 )
             }
 
             // middleware-based authentication
             // using req.auth.require
-            let secure = app.grouped(UserAuthenticator(), TestUser.guardMiddleware())
+            let secure = app.grouped(UserAuthenticator(jwtService: jwtService), TestUser.guardMiddleware())
             secure.get("me") { req -> TestUser in
                 if let user = req.auth.get(TestUser.self) {
                     return user
@@ -193,52 +178,29 @@ struct JWTTests {
                 }
             }
 
-            // stores the token created during login
-            var token: String?
-
-            // test login
-            try await app.testing().test(
-                .POST, "login",
-                beforeRequest: { req in
+            try await app.testing { client in
+                // test login
+                let tokenResponse = try await client.post("login") { req in
                     try req.content.encode(LoginCredentials(name: "foo"))
-                },
-                afterResponse: { res async in
-                    #expect(res.status == .ok)
-                    expectContent(LoginResponse.self, res) { login in
-                        token = login.token
-                    }
                 }
-            )
+                let login = try await tokenResponse.content.decode(LoginResponse.self)
+                let token = login.token
 
-            guard let token else {
-                Issue.record("login failed")
-                return
-            }
+                let authResponse = try await client.get("me", headers: [.authorization: "Bearer \(token)"])
+                #expect(authResponse.status == .ok)
+                let user = try await authResponse.content.decode(TestUser.self)
+                #expect(user.name == "foo")
 
-            try await app.testing().test(
-                .GET, "me", headers: ["authorization": "Bearer \(token)"]
-            ) { res async in
-                #expect(res.status == .ok)
-                expectContent(TestUser.self, res) { user in
-                    #expect(user.name == "foo")
-                }
-            }
+                // token from same signer but for a different user
+                // this tests that the guard middleware catches the failure to auth before it reaches the route handler
+                let wrongNameToken = try await jwtService.keys.sign(TestUser(name: "bob"))
+                let wrongNameResponse = try await client.get("me", headers: [.authorization: "Bearer \(wrongNameToken)"])
+                #expect(wrongNameResponse.status == .unauthorized)
 
-            // token from same signer but for a different user
-            // this tests that the guard middleware catches the failure to auth before it reaches the route handler
-            let wrongNameToken = try await app.jwt.keys.sign(TestUser(name: "bob"))
-            try await app.testing().test(
-                .GET, "me", headers: ["authorization": "Bearer \(wrongNameToken)"]
-            ) { res async in
-                #expect(res.status == .unauthorized)
-            }
-
-            // create a token from a different signer
-            let fakeToken = try await JWTKeyCollection().add(ecdsa: ES512PrivateKey()).sign(TestUser(name: "bob"))
-            try await app.testing().test(
-                .GET, "me", headers: ["authorization": "Bearer \(fakeToken)"]
-            ) { res async in
-                #expect(res.status == .unauthorized)
+                // create a token from a different signer
+                let fakeToken = try await JWTKeyCollection().add(ecdsa: ES512PrivateKey()).sign(TestUser(name: "bob"))
+                let fakeTokenResponse = try await client.get("me", headers: [.authorization: "Bearer \(fakeToken)"])
+                #expect(fakeTokenResponse.status == .unauthorized)
             }
         }
     }
@@ -277,11 +239,12 @@ struct JWTTests {
             let subject: String
         }
 
-        struct AppleAuthenticator: AsyncBearerAuthenticator {
+        struct AppleAuthenticator: BearerAuthenticator {
+            let jwtService: JWTService
             let clientID: String
 
             func authenticate(bearer: BearerAuthorization, for request: Request) async throws {
-                let token = try await request.jwt.apple.verify(bearer.token, applicationIdentifier: clientID)
+                let token = try await jwtService.apple.verify(bearer.token, applicationIdentifier: clientID)
                 request.auth.login(AppleLogin(subject: token.subject.value))
             }
         }
@@ -334,96 +297,103 @@ struct JWTTests {
             """
 
         try await withApp { app in
+            let jwtService = JWTService(client: app.client)
+
             app.get("mock-apple-jwks") { _ in
                 Response(
                     status: .ok,
-                    headers: ["Content-Type": "application/json"],
+                    headers: [.contentType: "application/json"],
                     body: .init(string: mockJWKS)
                 )
             }
 
             app.get("apple-verify") { req async throws -> String in
-                let token = try await req.jwt.apple.verify()
+                let token = try await jwtService.apple.verify(req)
                 return token.subject.value
             }
 
             let protectedApple = app.grouped(
-                AppleAuthenticator(clientID: "com.example.app"),
+                AppleAuthenticator(jwtService: jwtService, clientID: "com.example.app"),
                 AppleLogin.guardMiddleware())
             protectedApple.get("apple-auth") { req -> String in
                 try req.auth.require(AppleLogin.self).subject
             }
 
             app.get("apple-verify-custom") { req async throws -> String in
-                let token = try await req.jwt.apple.verify(applicationIdentifier: "com.custom.app")
+                let token = try await jwtService.apple.verify(req, applicationIdentifier: "com.custom.app")
                 return token.subject.value
             }
             app.get("apple-verify-conflict") { req async throws -> String in
-                try await req.jwt.apple.verify(
+                try await jwtService.apple.verify(
+                    req,
                     applicationIdentifier: "com.example.app",
                     expectedAudiences: ["com.example.app"]
                 ).subject.value
             }
 
             app.get("apple-verify-multi") { req async throws -> String in
-                try await req.jwt.apple.verify(expectedAudiences: ["com.example.app", "com.wrong.app"]).subject.value
+                try await jwtService.apple.verify(req, expectedAudiences: ["com.example.app", "com.wrong.app"]).subject.value
             }
             app.get("apple-verify-trusted") { req async throws -> String in
-                try await req.jwt.apple.verify(
+                try await jwtService.apple.verify(
+                    req,
                     expectedAudiences: ["com.example.app"],
                     trustedAdditionalAudiences: ["com.wrong.app"]
                 ).subject.value
             }
             app.get("generic-verify") { req async throws -> String in
-                try await req.jwt.verify(as: AppleIdentityToken.self, expectedAudience: "com.example.app").subject.value
+                try await jwtService.verify(req, as: AppleIdentityToken.self, expectedAudience: "com.example.app")
+                return ""
             }
             app.get("generic-verify-multi") { req async throws -> String in
-                try await req.jwt.verify(
+                try await jwtService.verify(
+                    req,
                     as: AppleIdentityToken.self,
                     expectedAudiences: ["com.example.app", "com.wrong.app"]
                 ).subject.value
             }
             app.get("generic-verify-unchecked") { req async throws -> String in
-                func verifyAsPayload<Payload: JWTPayload>(_ request: Request, as _: Payload.Type) async throws -> Payload {
-                    try await request.jwt.verify(as: Payload.self)
-                }
-                return try await verifyAsPayload(req, as: AppleIdentityToken.self).subject.value
+                try await jwtService.verifyApplicationToken(req, as: AppleIdentityToken.self).subject.value
             }
             app.get("google-verify") { req async throws -> String in
-                try await req.jwt.google.verify().subject.value
+                try await jwtService.google.verify(req).subject.value
             }
             app.get("google-verify-conflict") { req async throws -> String in
-                try await req.jwt.google.verify(
+                try await jwtService.google.verify(
+                    req,
                     applicationIdentifier: "server-client",
                     expectedAudiences: ["server-client"]
                 ).subject.value
             }
             app.get("google-verify-presenter") { req async throws -> String in
-                try await req.jwt.google.verify(trustedAuthorizedPresenters: ["mobile-client"]).subject.value
+                try await jwtService.google.verify(req, trustedAuthorizedPresenters: ["mobile-client"]).subject.value
             }
             app.get("google-verify-wrong-presenter") { req async throws -> String in
-                try await req.jwt.google.verify(trustedAuthorizedPresenters: ["other-client"]).subject.value
+                try await jwtService.google.verify(req, trustedAuthorizedPresenters: ["other-client"]).subject.value
             }
             app.get("microsoft-verify") { req async throws -> String in
-                try await req.jwt.microsoft.verify().subject.value
+                try await jwtService.microsoft.verify(req).subject.value
             }
             app.get("microsoft-verify-conflict") { req async throws -> String in
-                try await req.jwt.microsoft.verify(
+                try await jwtService.microsoft.verify(
+                    req,
                     applicationIdentifier: "microsoft-client",
                     expectedAudiences: ["microsoft-client"]
                 ).subject.value
             }
             app.get("firebase-verify") { req async throws -> String in
-                try await req.jwt.firebaseAuth.verify().subject.value
+                try await jwtService.firebaseAuth.verify(req).subject.value
             }
             app.get("firebase-verify-conflict") { req async throws -> String in
-                try await req.jwt.firebaseAuth.verify(
+                try await jwtService.firebaseAuth.verify(
+                    req,
                     applicationIdentifier: "project-one",
                     expectedAudiences: ["project-one"]
                 ).subject.value
             }
             app.get("firebase-verify-multi") { req async throws -> String in
-                try await req.jwt.firebaseAuth.verify(expectedAudiences: ["project-one", "project-two"]).subject.value
+                try await jwtService.firebaseAuth.verify(req, expectedAudiences: ["project-one", "project-two"]).subject.value
+
             }
 
             let privateKey = try Insecure.RSA.PrivateKey(pem: rsaPrivateKeyPEM)
@@ -433,7 +403,7 @@ struct JWTTests {
                 kid: "test-apple-key"
             )
 
-            await app.jwt.keys.add(rsa: privateKey.publicKey, digestAlgorithm: .sha256, kid: "test-apple-key")
+            await jwtService.keys.add(rsa: privateKey.publicKey, digestAlgorithm: .sha256, kid: "test-apple-key")
 
             // Valid token with correct application identifier
             let validPayload = AppleIdentityToken(
@@ -447,18 +417,17 @@ struct JWTTests {
             )
             let validToken = try await signingKeys.sign(validPayload, kid: "test-apple-key")
 
-            try await app.server.start(address: .hostname("localhost", port: 0))
+            try await app.testing(.running) { client in
+                guard let port = client.port else {
+                    Issue.record("Failed to get port")
+                    return
+                }
+                jwtService.apple.jwksEndpoint = "http://localhost:\(port)/mock-apple-jwks"
+                jwtService.apple.applicationIdentifier = "com.example.app"
 
-            do {
-                let port = try #require(app.http.server.shared.localAddress?.port, "Failed to get port")
-
-                app.jwt.apple.jwksEndpoint = "http://localhost:\(port)/mock-apple-jwks"
-                app.jwt.apple.applicationIdentifier = "com.example.app"
-
-                let verifyResponse = try await app.client.get(
-                    "http://localhost:\(port)/apple-verify", headers: ["Authorization": "Bearer \(validToken)"])
+                let verifyResponse = try await client.get("apple-verify", headers: [.authorization: "Bearer \(validToken)"])
                 #expect(verifyResponse.status == .ok)
-                #expect(verifyResponse.body?.string == "001234.abcdef1234567890.1234")
+                try #expect(await verifyResponse.body.requireString() == "001234.abcdef1234567890.1234")
 
                 // Token with wrong application identifier should fail
                 let wrongAudiencePayload = AppleIdentityToken(
@@ -470,8 +439,7 @@ struct JWTTests {
                 )
                 let wrongAudienceToken = try await signingKeys.sign(wrongAudiencePayload, kid: "test-apple-key")
 
-                let wrongAudienceResponse = try await app.client.get(
-                    "http://localhost:\(port)/apple-verify", headers: ["Authorization": "Bearer \(wrongAudienceToken)"])
+                let wrongAudienceResponse = try await client.get("apple-verify", headers: [.authorization: "Bearer \(wrongAudienceToken)"])
                 #expect(wrongAudienceResponse.status == .unauthorized)
 
                 // Expired token should fail
@@ -484,8 +452,7 @@ struct JWTTests {
                 )
                 let expiredToken = try await signingKeys.sign(expiredPayload, kid: "test-apple-key")
 
-                let expiredTokenResponse = try await app.client.get(
-                    "http://localhost:\(port)/apple-verify", headers: ["Authorization": "Bearer \(expiredToken)"])
+                let expiredTokenResponse = try await client.get("apple-verify", headers: [.authorization: "Bearer \(expiredToken)"])
                 #expect(expiredTokenResponse.status == .unauthorized)
 
                 // Token with wrong issuer should fail
@@ -498,12 +465,11 @@ struct JWTTests {
                 )
                 let wrongIssuerToken = try await signingKeys.sign(wrongIssuerPayload, kid: "test-apple-key")
 
-                let wrongIssuerResponse = try await app.client.get(
-                    "http://localhost:\(port)/apple-verify", headers: ["Authorization": "Bearer \(wrongIssuerToken)"])
+                let wrongIssuerResponse = try await client.get("apple-verify", headers: [.authorization: "Bearer \(wrongIssuerToken)"])
                 #expect(wrongIssuerResponse.status == .unauthorized)
 
                 // Missing authorization header should fail
-                let missingAuthHeaderResponse = try await app.client.get("http://localhost:\(port)/apple-verify")
+                let missingAuthHeaderResponse = try await client.get("apple-verify")
                 #expect(missingAuthHeaderResponse.status == .unauthorized)
 
                 // Verify application identifier can be overridden per-request
@@ -516,24 +482,24 @@ struct JWTTests {
                 )
                 let customToken = try await signingKeys.sign(customAudiencePayload, kid: "test-apple-key")
 
-                let customKidResponse = try await app.client.get(
-                    "http://localhost:\(port)/apple-verify-custom", headers: ["Authorization": "Bearer \(customToken)"])
+                let customKidResponse = try await client.get("apple-verify-custom", headers: [.authorization: "Bearer \(customToken)"])
                 #expect(customKidResponse.status == .ok)
-                #expect(customKidResponse.body?.string == "custom-user-id")
+                try #expect(await customKidResponse.body.requireString() == "custom-user-id")
 
-                func expectStatus(_ route: String, token: String, status: HTTPStatus) async throws {
-                    let response = try await app.client.get(
-                        "http://localhost:\(port)/\(route)",
-                        headers: ["Authorization": "Bearer \(token)"])
-                    #expect(response.status == status)
+                func expectStatus(
+                    _ route: String, token: String, status: HTTPResponse.Status, sourceLocation: SourceLocation = #_sourceLocation
+                ) async throws {
+                    let response = try await client.get("\(route)", headers: [.authorization: "Bearer \(token)"])
+                    #expect(
+                        response.status == status, "Expected status \(status) but got \(response.status)", sourceLocation: sourceLocation)
                 }
 
                 try await expectStatus("apple-auth", token: validToken, status: .ok)
                 try await expectStatus("apple-auth", token: wrongAudienceToken, status: .unauthorized)
-                try await expectStatus("apple-verify-conflict", token: validToken, status: .unauthorized)
+                try await expectStatus("apple-verify-conflict", token: validToken, status: .internalServerError)
                 try await expectStatus("generic-verify", token: validToken, status: .ok)
                 try await expectStatus("generic-verify", token: wrongAudienceToken, status: .unauthorized)
-                try await expectStatus("generic-verify-unchecked", token: wrongAudienceToken, status: .ok)
+                try await expectStatus("generic-verify-unchecked", token: wrongAudienceToken, status: .internalServerError)
 
                 let mixedAudienceToken = try await signingKeys.sign(
                     ProviderFixture(
@@ -545,13 +511,13 @@ struct JWTTests {
                 try await expectStatus("apple-verify-trusted", token: mixedAudienceToken, status: .ok)
                 try await expectStatus("generic-verify-multi", token: mixedAudienceToken, status: .ok)
 
-                app.jwt.google.jwksEndpoint = "http://localhost:\(port)/mock-apple-jwks"
-                app.jwt.google.applicationIdentifier = "server-client"
+                jwtService.google.jwksEndpoint = "http://localhost:\(port)/mock-apple-jwks"
+                jwtService.google.applicationIdentifier = "server-client"
                 let googleToken = try await signingKeys.sign(
                     ProviderFixture(issuer: "https://accounts.google.com", audience: "server-client"),
                     kid: "test-apple-key")
                 try await expectStatus("google-verify", token: googleToken, status: .ok)
-                try await expectStatus("google-verify-conflict", token: googleToken, status: .unauthorized)
+                try await expectStatus("google-verify-conflict", token: googleToken, status: .internalServerError)
                 try await expectStatus("google-verify-presenter", token: googleToken, status: .ok)
                 try await expectStatus("google-verify-wrong-presenter", token: googleToken, status: .unauthorized)
                 let otherGoogleToken = try await signingKeys.sign(
@@ -559,39 +525,34 @@ struct JWTTests {
                     kid: "test-apple-key")
                 try await expectStatus("google-verify", token: otherGoogleToken, status: .unauthorized)
 
-                app.jwt.microsoft.jwksEndpoint = "http://localhost:\(port)/mock-apple-jwks"
-                app.jwt.microsoft.applicationIdentifier = "microsoft-client"
+                jwtService.microsoft.jwksEndpoint = "http://localhost:\(port)/mock-apple-jwks"
+                jwtService.microsoft.applicationIdentifier = "microsoft-client"
                 let microsoftIssuer = "https://login.microsoftonline.com/11111111-2222-3333-4444-555555555555/v2.0"
                 let microsoftToken = try await signingKeys.sign(
                     ProviderFixture(issuer: microsoftIssuer, audience: "microsoft-client"),
                     kid: "test-apple-key")
                 try await expectStatus("microsoft-verify", token: microsoftToken, status: .ok)
-                try await expectStatus("microsoft-verify-conflict", token: microsoftToken, status: .unauthorized)
+                try await expectStatus("microsoft-verify-conflict", token: microsoftToken, status: .internalServerError)
                 let otherMicrosoftToken = try await signingKeys.sign(
                     ProviderFixture(issuer: microsoftIssuer, audience: "other-client"),
                     kid: "test-apple-key")
                 try await expectStatus("microsoft-verify", token: otherMicrosoftToken, status: .unauthorized)
 
-                app.jwt.firebaseAuth.jwksEndpoint = "http://localhost:\(port)/mock-apple-jwks"
-                app.jwt.firebaseAuth.applicationIdentifier = "project-one"
+                jwtService.firebaseAuth.jwksEndpoint = "http://localhost:\(port)/mock-apple-jwks"
+                jwtService.firebaseAuth.applicationIdentifier = "project-one"
                 let firebaseToken = try await signingKeys.sign(
                     ProviderFixture(issuer: "https://securetoken.google.com/project-one", audience: "project-one"),
                     kid: "test-apple-key")
                 try await expectStatus("firebase-verify", token: firebaseToken, status: .ok)
-                try await expectStatus("firebase-verify-conflict", token: firebaseToken, status: .unauthorized)
+                try await expectStatus("firebase-verify-conflict", token: firebaseToken, status: .internalServerError)
                 let otherFirebaseToken = try await signingKeys.sign(
                     ProviderFixture(issuer: "https://securetoken.google.com/project-two", audience: "project-two"),
                     kid: "test-apple-key")
                 try await expectStatus("firebase-verify", token: otherFirebaseToken, status: .unauthorized)
                 try await expectStatus("firebase-verify-multi", token: otherFirebaseToken, status: .ok)
 
-                app.jwt.apple.applicationIdentifier = nil
-                try await expectStatus("apple-verify", token: wrongAudienceToken, status: .ok)
-
-                await app.server.shutdown()
-            } catch {
-                await app.server.shutdown()
-                throw error
+                jwtService.apple.applicationIdentifier = nil
+                try await expectStatus("apple-verify", token: wrongAudienceToken, status: .internalServerError)
             }
         }
     }
@@ -599,30 +560,30 @@ struct JWTTests {
     @Test("Test Microsoft Endpoint Switch")
     func testMicrosoftEndpointSwitch() async throws {
         try await withApp { app in
-            await app.jwt.keys.add(hmac: "a-string-secret-at-least-256-bits-long", digestAlgorithm: .sha256)
+            let jwtService = JWTService(client: app.client)
+            await jwtService.keys.add(hmac: "a-string-secret-at-least-256-bits-long", digestAlgorithm: .sha256)
 
             let testUser = TestUser(name: "foo")
-            let token = try await app.jwt.keys.sign(testUser)
+            let token = try await jwtService.keys.sign(testUser)
 
-            app.jwt.microsoft.applicationIdentifier = ""
+            jwtService.microsoft.applicationIdentifier = "not-existent"
             app.get("microsoft") { req async throws in
-                let token = try await req.jwt.microsoft.verify()
+                let token = try await jwtService.microsoft.verify(req)
                 return token.name ?? "none"
             }
 
-            try await app.test(.GET, "microsoft", headers: ["Authorization": "Bearer \(token)"]) { res async in
-                #expect(res.status == .unauthorized)
-            }
+            try await app.testing { client in
+                let response1 = try await client.get("microsoft", headers: [.authorization: "Bearer \(token)"])
+                #expect(response1.status == .unauthorized)
 
-            app.jwt.microsoft.jwksEndpoint = "https://login.microsoftonline.com/common/discovery/v2.0/keys"
-            try await app.test(.GET, "microsoft", headers: ["Authorization": "Bearer \(token)"]) { res async in
-                #expect(res.status == .unauthorized)
-            }
+                jwtService.microsoft.jwksEndpoint = "https://login.microsoftonline.com/common/discovery/v2.0/keys"
+                let response2 = try await client.get("microsoft", headers: [.authorization: "Bearer \(token)"])
+                #expect(response2.status == .unauthorized)
 
-            // Use a non-existent endpoint to show that endpoint switching works
-            app.jwt.microsoft.jwksEndpoint = "https://login.microsoftonline.com/nonexistent/endpoint"
-            try await app.test(.GET, "microsoft", headers: ["Authorization": "Bearer \(token)"]) { res async in
-                #expect(res.status == .internalServerError)
+                // Use a non-existent endpoint to show that endpoint switching works
+                jwtService.microsoft.jwksEndpoint = "https://login.microsoftonline.com/nonexistent/endpoint"
+                let response3 = try await client.get("microsoft", headers: [.authorization: "Bearer \(token)"])
+                #expect(response3.status == .internalServerError)
             }
         }
     }

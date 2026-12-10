@@ -6,7 +6,7 @@ For more details, see the [Vapor Docs](https://docs.vapor.codes/security/jwt/).
 
 ## Using a `JWTService`
 
-The `JWTService` wraps the ``JWTKit/JWTKeyCollection`` and provides identity providers on top. To create one, you just need to pass it a `Client`:
+A ``JWTService`` holds a `JWTKeyCollection` and provides helpers for verifying identity tokens. Initialize it with an HTTP client.
 
 ```swift
 let jwtService = JWTService(client: app.client)
@@ -52,9 +52,15 @@ In Google mobile sign-in, a token requested for a backend server client ID can h
 
 ### Authenticating identity tokens
 
-The `JWTPayload.applicationTokenAuthenticator(jwtService:)` uses generic verification and does not check the audience. If you try to verify a `JWTIdentityToken` using this authenticator, it will fail. For an identity token type that conforms to `Authenticatable`, when the provider's signing keys are registered in the `JWTService`, use the audience-aware overload:
+Use `JWTPayload.applicationTokenAuthenticator(jwtService:)` for application-issued tokens. It rejects payload types that conform to `JWTIdentityToken`. To authenticate an identity token using the provider's signing keys registered in the service, use the audience-aware overload. The payload type must conform to Vapor's `Authenticatable`.
 
 ```swift
+import JWT
+import JWTKit
+public import Vapor
+
+extension AppleIdentityToken: @retroactive Authenticatable {}
+
 let protected = app.grouped(
     AppleIdentityToken.authenticator(jwtService: jwtService, expectedAudience: appleClientID),
     AppleIdentityToken.guardMiddleware()

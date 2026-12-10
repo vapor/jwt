@@ -14,8 +14,13 @@ extension JWTPayload where Self: Authenticatable {
 }
 
 extension JWTIdentityToken where Self: Authenticatable {
-    /// Authenticates an identity token only when it was issued for this audience.
-    /// The signing keys must be registered in the `JWTService`.
+    /// Creates middleware that verifies an identity token for one expected audience and stores it in `request.auth`.
+    ///
+    /// - Parameters:
+    ///   - jwtService: The service with the provider's signing keys registered in its key collection.
+    ///   - expectedAudience: The nonempty audience identifier that must appear in the token.
+    ///   - trustedAdditionalAudiences: Other audiences the token may contain in addition to the expected audience.
+    /// - Returns: The authenticator middleware.
     public static func authenticator(
         jwtService: JWTService,
         expectedAudience: String,
@@ -27,8 +32,15 @@ extension JWTIdentityToken where Self: Authenticatable {
             trustedAdditionalAudiences: trustedAdditionalAudiences)
     }
 
-    /// Authenticates an identity token for any of the configured audiences.
-    /// The signing keys must be registered in the `JWTService`.
+    /// Creates middleware that verifies an identity token for a list of expected audiences and stores it in `request.auth`.
+    ///
+    /// At least one expected audience must appear in the token. Every other audience must be expected or explicitly trusted.
+    ///
+    /// - Parameters:
+    ///   - jwtService: The service with the provider's signing keys registered in its key collection.
+    ///   - expectedAudiences: A nonempty sequence of nonempty audience identifiers.
+    ///   - trustedAdditionalAudiences: Other audiences the token may contain in addition to an expected audience.
+    /// - Returns: The authenticator middleware.
     public static func authenticator(
         jwtService: JWTService,
         expectedAudiences: some Sequence<String>,

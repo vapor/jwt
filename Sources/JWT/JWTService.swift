@@ -3,19 +3,21 @@ public import Vapor
 
 /// Holds the key collection and identity providers for an application's JWT integration.
 public struct JWTService: Sendable {
-    /// The key collection used to sign and verify tokens.
+    /// The registered keys used to sign tokens and verify application and generic identity tokens.
+    ///
+    /// The provider helpers fetch their signing keys from their own JWKS endpoints.
     public let keys: JWTKeyCollection
 
-    /// Configuration for the Apple Identity Provider
+    /// The Apple identity-token verifier and its configuration.
     public let apple: JWTService.Apple
 
-    /// Configuration for the Firebase Auth Identity Provider
+    /// The Firebase Authentication identity-token verifier and its configuration.
     public let firebaseAuth: JWTService.FirebaseAuth
 
-    /// Configuration for the Microsoft Identity Provider
+    /// The Microsoft identity-token verifier and its configuration.
     public let microsoft: JWTService.Microsoft
 
-    /// Configuration for the Google Identity Provider
+    /// The Google identity-token verifier and its configuration.
     public let google: JWTService.Google
 
     /// Creates a JWT service with an HTTP client and a key collection.

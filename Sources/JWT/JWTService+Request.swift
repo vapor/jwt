@@ -48,7 +48,7 @@ extension JWTService {
     /// - Parameters:
     ///   - request: The request containing the bearer token.
     ///   - type: The expected identity-token payload type.
-    ///   - expectedAudience: The audience that must appear in the token.
+    ///   - expectedAudience: The nonempty audience identifier that must appear in the token.
     ///   - trustedAdditionalAudiences: Other audiences the token may contain.
     /// - Returns: The verified identity token.
     /// - Throws: `Abort(.unauthorized)` if the bearer token is missing, or an error from identity-token verification.
@@ -64,14 +64,14 @@ extension JWTService {
             token, as: Payload.self, expectedAudience: expectedAudience, trustedAdditionalAudiences: trustedAdditionalAudiences)
     }
 
-    /// Verifies the request's bearer token as an identity token for any configured audience.
+    /// Verifies the request's bearer token as an identity token for a list of expected audiences.
     ///
     /// At least one expected audience must appear in the token. Every other audience must be expected or explicitly trusted.
     ///
     /// - Parameters:
     ///   - request: The request containing the bearer token.
     ///   - type: The expected identity-token payload type.
-    ///   - expectedAudiences: A nonempty sequence of acceptable audiences.
+    ///   - expectedAudiences: A nonempty sequence of nonempty audience identifiers.
     ///   - trustedAdditionalAudiences: Other audiences the token may contain.
     /// - Returns: The verified identity token.
     /// - Throws: `Abort(.unauthorized)` if the bearer token is missing, or an error from identity-token verification.

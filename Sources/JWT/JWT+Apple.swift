@@ -11,7 +11,13 @@ public import Foundation
 #endif
 
 extension JWTService {
+    /// Verifies Apple identity tokens using the provider's signing keys.
+    ///
+    /// Pass either a single `applicationIdentifier` or a list of `expectedAudiences` when verifying a token.
+    /// If both arguments are omitted, verification uses the configured `applicationIdentifier`.
+    /// At least one expected audience must appear in the token. Every other audience must be expected or explicitly trusted.
     public final class Apple: Sendable {
+        /// The default Apple client ID to require in the token's audience.
         public var applicationIdentifier: String? {
             get {
                 self._applicationIdentifier.withLock { $0 }
@@ -21,6 +27,8 @@ extension JWTService {
             }
         }
 
+        /// The URI of the provider's JSON Web Key Set (JWKS).
+        /// Setting this property resets the key cache.
         public var jwksEndpoint: URI {
             get {
                 self.endpointCache.withLock { $0.0 }
@@ -42,6 +50,15 @@ extension JWTService {
             self.client = client
         }
 
+        /// Verifies the Apple identity token in the request's bearer authorization header.
+        ///
+        /// - Parameters:
+        ///   - request: The request containing the bearer token.
+        ///   - applicationIdentifier: A single nonempty client ID to require in the token's audience.
+        ///   - expectedAudiences: A nonempty list of acceptable client IDs, each of which must be nonempty.
+        ///   - trustedAdditionalAudiences: Other audiences the token may contain in addition to an expected audience.
+        /// - Returns: The verified identity token.
+        /// - Throws: `Abort(.unauthorized)` if the bearer token is missing, or an error from key retrieval or verification.
         public func verify(
             _ request: Request,
             applicationIdentifier: String? = nil,
@@ -59,6 +76,16 @@ extension JWTService {
                 trustedAdditionalAudiences: trustedAdditionalAudiences)
         }
 
+        /// Verifies the Apple identity token from a serialized JWT string.
+        ///
+        /// - Parameters:
+        ///   - message: The serialized JWT string.
+        ///   - applicationIdentifier: A single nonempty client ID to require in the token's audience.
+        ///   - expectedAudiences: A nonempty list of acceptable client IDs, each of which must be nonempty.
+        ///   - trustedAdditionalAudiences: Other audiences the token may contain in addition to an expected audience.
+        /// - Returns: The verified identity token.
+        /// - Throws: `Abort(.internalServerError)` if the audience configuration is invalid,
+        ///   or an error from key retrieval or verification.
         public func verify(
             _ message: String,
             applicationIdentifier: String? = nil,
@@ -72,6 +99,16 @@ extension JWTService {
                 trustedAdditionalAudiences: trustedAdditionalAudiences)
         }
 
+        /// Verifies the Apple identity token from serialized JWT bytes.
+        ///
+        /// - Parameters:
+        ///   - message: The serialized JWT bytes.
+        ///   - applicationIdentifier: A single nonempty client ID to require in the token's audience.
+        ///   - expectedAudiences: A nonempty list of acceptable client IDs, each of which must be nonempty.
+        ///   - trustedAdditionalAudiences: Other audiences the token may contain in addition to an expected audience.
+        /// - Returns: The verified identity token.
+        /// - Throws: `Abort(.internalServerError)` if the audience configuration is invalid,
+        ///   or an error from key retrieval or verification.
         public func verify(
             _ message: some DataProtocol & Sendable,
             applicationIdentifier: String? = nil,

@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   unit-tests:
-    uses: vapor/ci/.github/workflows/run-unit-tests.yml@main
+    uses: vapor/ci/.github/workflows/run-unit-tests.yml@2aef9ecace0a734b4df02c5ca5fd6586f86fe0a0 # main
     with:
       with_release_mode_testing: true
       with_coverage: false
@@ -23,6 +23,6 @@ jobs:
       with_linting: true
 
   foundation-linking:
-    uses: vapor/ci/.github/workflows/check-foundation-linking.yml@main
+    uses: vapor/ci/.github/workflows/check-foundation-linking.yml@2aef9ecace0a734b4df02c5ca5fd6586f86fe0a0 # main
     with:
       swift_image: swift:6.4

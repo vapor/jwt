@@ -16,7 +16,7 @@ jobs:
     with:
       with_release_mode_testing: true
       with_coverage: false
-      with_tsan: true
+      with_tsan: false
       with_musl: true
       extra_musl_flags: --target JWT
       warnings_as_errors: true

@@ -14,7 +14,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/vapor/jwt-kit.git", from: "5.8.0"),
-        .package(url: "https://github.com/vapor/vapor.git", from: "5.0.0-beta.6"),
+        .package(url: "https://github.com/vapor/vapor.git", from: "5.0.0-beta.6", traits: []),
     ],
     targets: [
         .target(
